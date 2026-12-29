@@ -19,15 +19,15 @@ test('FEN-only positions render the board first at 360px and allow pawn promotio
   await page.getByRole('button', { name:'Load FEN' }).click();
 
   const board = page.locator('.board-card');
-  const importCard = page.locator('.next-import-card');
+  const reportPanel = page.locator('.report-panel');
   await expect(board).toBeVisible();
   await expect(page.locator('.chessboard')).toBeVisible();
 
   const boardBox = await board.boundingBox();
-  const importBox = await importCard.boundingBox();
+  const reportBox = await reportPanel.boundingBox();
   expect(boardBox).not.toBeNull();
-  expect(importBox).not.toBeNull();
-  expect(boardBox.y).toBeLessThan(importBox.y);
+  expect(reportBox).not.toBeNull();
+  expect(boardBox.y).toBeLessThan(reportBox.y);
 
   await page.locator('.square[aria-label^="a7"]').click();
   await page.locator('.square[aria-label^="a8"]').click();
@@ -52,9 +52,47 @@ test('Stockfish arrow disappears immediately when the imported PGN position chan
   await page.getByRole('button', { name:/Calculate next best move/i }).click();
 
   await expect(page.locator('.best-move-arrow')).toBeVisible({ timeout:45000 });
-  await page.locator('.move-stepper button[aria-label="Next move"]').click();
+  await page.locator('.navigation-buttons button[aria-label="Next move"]').click();
   await expect(page.locator('.best-move-arrow')).toHaveCount(0);
   await expect(page.locator('.next-result')).toHaveCount(0);
 
   expect(browserErrors).toEqual([]);
+});
+
+
+test('board navigation supports left and right arrow keys', async ({ page }) => {
+  await page.setViewportSize({ width:1366, height:900 });
+  await page.goto('/');
+  await page.getByRole('button', { name:/Guess the next move/i }).click();
+  const pgn = '[Event "Keyboard navigation"]\n[White "White"]\n[Black "Black"]\n[Result "*"]\n\n1. e4 e5 2. Nf3 Nc6';
+  await page.locator('.next-import-card .pgn-textarea').fill(pgn);
+  await page.getByRole('button', { name:'Load PGN' }).click();
+  await expect(page.locator('.navigation-count')).toHaveText('0/4');
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('.navigation-count')).toHaveText('1/4');
+  await page.keyboard.press('ArrowLeft');
+  await expect(page.locator('.navigation-count')).toHaveText('0/4');
+});
+
+test('captures the board-first report at desktop and mobile sizes', async ({ page }) => {
+  const { mkdir } = await import('node:fs/promises');
+  await mkdir('artifacts', { recursive:true });
+  await page.goto('/');
+  await page.setViewportSize({ width:1366, height:768 });
+  await expect(page.locator('.report-workspace')).toBeVisible();
+  await expect(page.locator('.board-card')).toBeVisible();
+  await expect(page.locator('.report-panel')).toBeVisible();
+  const desktopBoard = await page.locator('.board-card').boundingBox();
+  const desktopPanel = await page.locator('.report-panel').boundingBox();
+  expect(desktopBoard.x).toBeLessThan(desktopPanel.x);
+  await page.screenshot({ path:'artifacts/cheslyt-report-1366.png', fullPage:true });
+
+  await page.setViewportSize({ width:360, height:800 });
+  await page.reload();
+  await expect(page.locator('.board-card')).toBeVisible();
+  const mobileBoard = await page.locator('.board-card').boundingBox();
+  const mobilePanel = await page.locator('.report-panel').boundingBox();
+  expect(mobileBoard.y).toBeLessThan(mobilePanel.y);
+  expect(mobileBoard.width).toBeGreaterThan(270);
+  await page.screenshot({ path:'artifacts/cheslyt-report-360.png', fullPage:true });
 });
