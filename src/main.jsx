@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Chess } from 'chess.js';
 import { StockfishEngine } from './engine.js';
-import { START_FEN, makeGameFromHistory, parsePgn, scoreToWhiteCp, uciToSanLine, classifyMove } from './chess-utils.js';
+import { START_FEN, isCurrentEngineRequest, makeGameFromHistory, parsePgn, scoreToWhiteCp, uciToSanLine, classifyMove } from './chess-utils.js';
 import { describePgn, fetchPlayerGames, splitPgnCollection } from './platform-import.js';
 import './style.css';
 
@@ -91,10 +91,13 @@ function App() {
   const [reviewRunning, setReviewRunning] = useState(false);
   const [reviewProgress, setReviewProgress] = useState({ done:0, total:0 });
   const [reviewFocusIndex, setReviewFocusIndex] = useState(-1);
+  const searchRequestRef = useRef(0);
+  const viewStateRef = useRef(null);
 
   const game = useMemo(() => makeGameFromHistory(startFen, moveHistory, ply), [startFen, moveHistory, ply]);
   const currentFen = game.fen();
   const currentTurn = game.turn();
+  viewStateRef.current = { id:searchRequestRef.current, fen:currentFen, tab:activeTab };
   const selectedAccountGame = accountGames.find((item) => item.id === selectedGameId) || null;
   const focusedReviewRow = reviewRows.find((row) => row.index === reviewFocusIndex) || null;
   const suggestionUci = suggestion?.bestmove && /^[a-h][1-8][a-h][1-8][qrbn]?$/.test(suggestion.bestmove) ? suggestion.bestmove : null;
@@ -129,18 +132,32 @@ function App() {
   const arrowStart = suggestionUci ? arrowPoint(suggestionUci.slice(0, 2)) : null;
   const arrowEnd = suggestionUci ? arrowPoint(suggestionUci.slice(2, 4)) : null;
 
+  const invalidateEngineRequests = () => {
+    searchRequestRef.current += 1;
+    engine.stop();
+    setSuggestion(null);
+    setEngineState('ready');
+    return searchRequestRef.current;
+  };
+
+  const isRequestCurrent = (request) => isCurrentEngineRequest(request, {
+    ...viewStateRef.current,
+    id:searchRequestRef.current,
+  });
+
   useEffect(() => () => engine.terminate(), [engine]);
   useEffect(() => {
-    setSuggestion(null);
+    cancelReviewRef.current = true;
+    invalidateEngineRequests();
+    setReviewRunning(false);
     setSelectedSquare(null);
     setLegalTargets([]);
   }, [currentFen, activeTab]);
 
   const stopCurrentTask = () => {
     cancelReviewRef.current = true;
-    engine.stop();
+    invalidateEngineRequests();
     setReviewRunning(false);
-    setEngineState('ready');
   };
 
   const changeTab = (tab) => {
@@ -159,6 +176,7 @@ function App() {
 
   const goToPly = (value) => {
     const nextPly = Math.max(0, Math.min(moveHistory.length, value));
+    if (nextPly !== ply) invalidateEngineRequests();
     setPly(nextPly);
     setSuggestion(null);
     clearSelection();
@@ -166,7 +184,7 @@ function App() {
 
   const movePiece = (from, to, promotion = 'q') => {
     if (!from || !to || game.isGameOver() || engineState === 'loading' || reviewRunning) return false;
-    engine.stop();
+    invalidateEngineRequests();
     const next = new Chess(currentFen);
     try {
       const played = next.move({ from, to, promotion });
@@ -199,7 +217,7 @@ function App() {
   const loadImportedGame = (item, tab = 'review') => {
     try {
       const parsed = parsePgn(item.pgn);
-      engine.stop();
+      invalidateEngineRequests();
       cancelReviewRef.current = true;
       setStartFen(parsed.startFen);
       setMoveHistory(parsed.moves);
@@ -286,7 +304,8 @@ function App() {
       setNotice('This position has no legal move. Step back to an earlier move in the PGN.');
       return;
     }
-    setSuggestion(null);
+    invalidateEngineRequests();
+    const request = { id:searchRequestRef.current, fen:currentFen, tab:activeTab };
     setEngineError('');
     setEngineState('loading');
     setNotice('Starting Stockfish and calculating the strongest move…');
@@ -294,17 +313,20 @@ function App() {
       const result = await engine.analyse(currentFen, {
         depth:16,
         multiPV:1,
-        onUpdate:() => setEngineState('thinking'),
+        onUpdate:() => { if (isRequestCurrent(request)) setEngineState('thinking'); },
       });
-      if (!result.cancelled) {
+      if (!result.cancelled && isRequestCurrent(request)) {
         setSuggestion(result);
         setEngineState('ready');
         setNotice(result.bestmove && result.bestmove !== '(none)' ? 'Best continuation found. Follow the arrow or play the move.' : 'There is no legal move in this position.');
       }
     } catch (error) {
+      if (!isRequestCurrent(request)) return;
       setEngineState('error');
       setEngineError(error.message || 'Stockfish could not start.');
       setNotice('The engine could not start. Refresh the page and try again.');
+    } finally {
+      if (isRequestCurrent(request) && (engineState === 'loading' || engineState === 'thinking')) setEngineState('ready');
     }
   };
 
@@ -319,6 +341,8 @@ function App() {
       return;
     }
     cancelReviewRef.current = false;
+    invalidateEngineRequests();
+    const request = { id:searchRequestRef.current, fen:currentFen, tab:activeTab };
     setReviewRunning(true);
     setReviewRows([]);
     setReviewFocusIndex(-1);
@@ -330,7 +354,7 @@ function App() {
     const rows = [];
     try {
       for (let index = 0; index < moveHistory.length; index += 1) {
-        if (cancelReviewRef.current) break;
+        if (cancelReviewRef.current || !isRequestCurrent(request)) break;
         const beforePosition = makeGameFromHistory(startFen, moveHistory, index);
         const beforeFen = beforePosition.fen();
         const mover = beforePosition.turn();
@@ -339,7 +363,7 @@ function App() {
           multiPV:1,
           onUpdate:() => setEngineState('thinking'),
         });
-        if (cancelReviewRef.current || beforeResult.cancelled) break;
+        if (cancelReviewRef.current || beforeResult.cancelled || !isRequestCurrent(request)) break;
 
         const bestUci = beforeResult.bestmove;
         const playedMove = beforePosition.move(moveHistory[index]);
@@ -350,7 +374,7 @@ function App() {
           multiPV:1,
           onUpdate:() => setEngineState('thinking'),
         });
-        if (cancelReviewRef.current || afterResult.cancelled) break;
+        if (cancelReviewRef.current || afterResult.cancelled || !isRequestCurrent(request)) break;
 
         const beforeWhite = scoreToWhiteCp(beforeResult.lines?.[0]?.score, mover);
         const afterWhite = scoreToWhiteCp(afterResult.lines?.[0]?.score, beforePosition.turn());
@@ -384,11 +408,15 @@ function App() {
         ? 'Analysis complete. Move grades and accuracy are estimates based on the selected Stockfish depth.'
         : 'Analysis paused. Completed move evaluations have been kept.');
     } catch (error) {
-      setEngineError(error.message || 'The engine returned an error.');
-      setNotice('The analysis stopped because Stockfish returned an error.');
+      if (isRequestCurrent(request)) {
+        setEngineError(error.message || 'The engine returned an error.');
+        setNotice('The analysis stopped because Stockfish returned an error.');
+      }
     } finally {
-      setReviewRunning(false);
-      setEngineState('ready');
+      if (isRequestCurrent(request)) {
+        setReviewRunning(false);
+        setEngineState('ready');
+      }
     }
   };
 

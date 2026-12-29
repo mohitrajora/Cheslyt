@@ -78,3 +78,13 @@ export function classifyMove(lossCp, playedUci, bestUci, brilliant = false) {
   if (lossCp < 250) return 'Mistake';
   return 'Blunder';
 }
+
+
+export function isCurrentEngineRequest(request, current) {
+  return Boolean(
+    request && current &&
+    request.id === current.id &&
+    request.fen === current.fen &&
+    request.tab === current.tab
+  );
+}
