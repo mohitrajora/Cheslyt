@@ -100,11 +100,11 @@ test('captures the board-first report at desktop and mobile sizes', async ({ pag
   const mobileBoard = await page.locator('.board-card').boundingBox();
   const mobilePanel = await page.locator('.report-panel').boundingBox();
   const mobileCoach = await page.locator('.coach-card').boundingBox();
-  const mobileStart = await page.locator('.report-start-button').boundingBox();
+  const mobileActions = await page.locator('.report-actions').boundingBox();
   expect(mobileBoard.y).toBeLessThan(mobilePanel.y);
   expect(mobileBoard.width).toBeGreaterThan(270);
-  expect(mobileCoach.y + mobileCoach.height).toBeLessThanOrEqual(mobileStart.y + 2);
-  expect(mobileStart.y + mobileStart.height).toBeGreaterThanOrEqual(760);
+  expect(mobileCoach.y + mobileCoach.height).toBeLessThanOrEqual(mobileActions.y + 1);
+  expect(mobileActions.y + mobileActions.height).toBeGreaterThanOrEqual(780);
   await page.screenshot({ path:'artifacts/cheslyt-report-360.png', fullPage:true });
   expect(browserErrors).toEqual([]);
 });
