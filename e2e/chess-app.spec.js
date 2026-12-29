@@ -77,6 +77,7 @@ test('board navigation supports left and right arrow keys', async ({ page }) => 
 test('captures the board-first report at desktop and mobile sizes', async ({ page }) => {
   const { mkdir } = await import('node:fs/promises');
   await mkdir('artifacts', { recursive:true });
+  const browserErrors = collectBrowserErrors(page);
   await page.goto('/');
   await page.setViewportSize({ width:1366, height:768 });
   await expect(page.locator('.report-workspace')).toBeVisible();
@@ -85,6 +86,8 @@ test('captures the board-first report at desktop and mobile sizes', async ({ pag
   const desktopBoard = await page.locator('.board-card').boundingBox();
   const desktopPanel = await page.locator('.report-panel').boundingBox();
   expect(desktopBoard.x).toBeLessThan(desktopPanel.x);
+  const desktopDocumentScrolls = await page.evaluate(() => document.documentElement.scrollHeight > window.innerHeight);
+  expect(desktopDocumentScrolls).toBe(false);
   await page.screenshot({ path:'artifacts/cheslyt-report-1366.png', fullPage:true });
 
   await page.setViewportSize({ width:360, height:800 });
@@ -95,4 +98,5 @@ test('captures the board-first report at desktop and mobile sizes', async ({ pag
   expect(mobileBoard.y).toBeLessThan(mobilePanel.y);
   expect(mobileBoard.width).toBeGreaterThan(270);
   await page.screenshot({ path:'artifacts/cheslyt-report-360.png', fullPage:true });
+  expect(browserErrors).toEqual([]);
 });
