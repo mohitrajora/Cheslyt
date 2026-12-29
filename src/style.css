@@ -442,3 +442,5 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 }
 /* A hard floor prevents dense report metadata from dropping below readable size. */
 .app-shell :where(p,small,label,button,input,select,textarea,th,td,.eyebrow,.report-subtitle,.privacy-note,.move-chip-number,.move-chip-quality,.move-chip-san,.board-eval-score,.board-eval-caption,.rank-coordinate,.file-coordinate,.keyboard-hint,.phase-legend span,.graph-axis-labels,.accuracy-caption,.player-name,.player-rating,.quality-table,.site-footer,.panel-section-heading span,.coach-progress-top){font-size:max(12px,1em)}
+
+.eval-vertical-unavailable{position:relative;width:100%;height:3px;margin-block:auto;background:#9aa3b5;opacity:.38}

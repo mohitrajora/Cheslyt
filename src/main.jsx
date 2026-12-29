@@ -896,7 +896,9 @@ function App() {
                   <span className="board-eval-score">{boardScoreLabel}</span>
                   <div className="eval-vertical-track">
                     <div className="eval-vertical-dark"></div>
-                    <div className="eval-vertical-white" style={{ height:(boardWhiteProbability == null ? 50 : boardWhiteProbability) + '%' }}></div>
+                    {boardWhiteProbability == null
+                      ? <div className="eval-vertical-unavailable"></div>
+                      : <div className="eval-vertical-white" style={{ height:boardWhiteProbability + '%' }}></div>}
                   </div>
                   <span className="board-eval-caption">EVAL</span>
                 </div>

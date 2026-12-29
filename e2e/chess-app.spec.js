@@ -83,6 +83,8 @@ test('captures the board-first report at desktop and mobile sizes', async ({ pag
   await expect(page.locator('.report-workspace')).toBeVisible();
   await expect(page.locator('.board-card')).toBeVisible();
   await expect(page.locator('.report-panel')).toBeVisible();
+  await expect(page.locator('.board-eval-score')).toHaveText('—');
+  await expect(page.locator('.eval-vertical-white')).toHaveCount(0);
   const desktopBoard = await page.locator('.board-card').boundingBox();
   const desktopPanel = await page.locator('.report-panel').boundingBox();
   expect(desktopBoard.x).toBeLessThan(desktopPanel.x);
