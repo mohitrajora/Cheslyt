@@ -428,6 +428,14 @@ function App() {
     }
   };
 
+  const retryEngine = () => {
+    invalidateEngineRequests();
+    engine.terminate();
+    setEngineError('');
+    setEngineState('idle');
+    setNotice('Stockfish was reset. Start the calculation again to retry.');
+  };
+
   const stopAnalysis = () => {
     if (reviewRunning) {
       cancelReviewRef.current = true;
@@ -853,6 +861,7 @@ function App() {
                     {engineState === 'loading' || engineState === 'thinking' ? 'Calculating…' : '✦ Calculate next best move'}
                   </button>
                   {engineState === 'thinking' && <button className="stop-button" onClick={stopAnalysis}>Stop calculation</button>}
+                  {engineState === 'error' && <button className="outline-button full-width" onClick={retryEngine}>Retry Stockfish</button>}
                   {suggestionUci ? (
                     <div className="next-result">
                       <div className="next-result-kicker"><span className="result-pulse"></span> STOCKFISH RECOMMENDATION</div>
