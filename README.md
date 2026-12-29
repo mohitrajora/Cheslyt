@@ -5,6 +5,7 @@
 ## Features
 
 - Interactive legal-move chessboard with click-to-move and drag-and-drop
+- Three distinct work modes: Guess the Next Move (clickable best-move arrow), Analyse Position (evaluation and three engine lines), and Game Review
 - Board orientation and a manual position editor
 - FEN import/export and PGN paste/file import/download
 - Move-by-move navigation and reset controls
