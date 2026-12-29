@@ -117,6 +117,8 @@ function App() {
     return cells;
   }, [game, orientation]);
 
+  const lastPlayedMove = useMemo(() => ply > 0 ? makeGameFromHistory(startFen, moveHistory, ply).history({ verbose:true }).at(-1) : null, [startFen, moveHistory, ply]);
+
   const arrowPoint = (square) => {
     const file = FILES.indexOf(square[0]);
     const rank = Number(square[1]) - 1;
@@ -456,8 +458,7 @@ function App() {
           {board.map((cell, index) => {
             const isArrowFrom = showArrow && suggestionUci && cell.square === suggestionUci.slice(0, 2);
             const isArrowTo = showArrow && suggestionUci && cell.square === suggestionUci.slice(2, 4);
-            const lastMove = ply > 0 ? makeGameFromHistory(startFen, moveHistory, ply).history({ verbose:true }).at(-1) : null;
-            const isLastMove = lastMove && (lastMove.from === cell.square || lastMove.to === cell.square);
+            const isLastMove = lastPlayedMove && (lastPlayedMove.from === cell.square || lastPlayedMove.to === cell.square);
             return (
               <button
                 key={cell.square}
