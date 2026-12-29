@@ -3,3 +3,136 @@
 @media(max-width:1000px){.app-shell{padding:0 4%}.topbar{gap:25px}.workspace{grid-template-columns:minmax(0,1fr) minmax(300px,.8fr)}.board-panel{padding:18px}.board-controls .ghost{padding:8px 9px}.tool-grid{grid-template-columns:1fr 1fr}.tool-card.compact{grid-column:1/-1;min-height:195px}.compact .outline{width:48%;margin-right:1%}.side-panel{padding:18px}}
 @media(max-width:760px){.topbar{gap:20px}.topbar nav{gap:15px}.engine-pill{display:none}.intro{padding:48px 0 30px}.workspace{grid-template-columns:1fr}.side-panel{min-height:480px}.board-wrap{max-width:560px}.tool-grid{grid-template-columns:1fr 1fr}.tool-card.compact{grid-column:1/-1}.intro-note{margin-left:15px}.review-action{align-items:flex-start}.editor-panel{display:block}.editor-actions{justify-content:flex-start;margin-top:10px}.editor-pieces{grid-template-columns:repeat(7,minmax(27px,36px))}.piece-choice{width:100%;height:34px}}
 @media(max-width:560px){.app-shell{padding:0 4%}.topbar{height:68px}.topbar nav{display:none}.top-actions{gap:8px}.intro{display:block;padding:38px 0 25px}.intro h1{font-size:49px}.intro-note{margin:24px 0 0;width:max-content}.board-panel{padding:15px 12px}.board-wrap{margin:17px auto 14px}.piece{font-size:clamp(24px,8vw,42px)}.board-controls{gap:5px}.ghost,.primary,.stop-button{padding:9px 9px;font-size:10px}.primary{margin-left:0;flex:1}.board-foot{font-size:8px}.move-navigation-head{font-size:8px}.side-panel{padding:16px}.tool-grid{grid-template-columns:1fr}.tool-card.compact{grid-column:auto}.section-title .muted{display:none}.review-action{display:block;padding:18px}.review-action-buttons{align-items:flex-start;margin-top:14px}.review-action-buttons .primary,.review-action-buttons .outline{margin:0;flex:initial;width:100%}.editor-panel{padding:10px}.editor-pieces{grid-template-columns:repeat(7,minmax(26px,1fr));gap:4px}.piece-choice{height:31px;font-size:18px}footer{gap:12px;flex-wrap:wrap}footer .brand{width:100%}footer span:last-child{display:none}.toast{font-size:9px;bottom:7px;right:7px}}
+
+
+/* Cheslyt layout refinement: tighter rhythm, clearer mode hierarchy, same palette. */
+.app-shell{max-width:1320px;padding:0 clamp(16px,4vw,48px)}
+.topbar{height:72px;gap:44px}
+.intro{padding:42px 0 28px;align-items:center}
+.intro h1{font-size:clamp(40px,4.4vw,58px);letter-spacing:-2.7px;margin:9px 0 11px}
+.intro p{font-size:13px;line-height:1.55}
+.intro-note{margin-bottom:0}
+.mode-switcher{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 16px}
+.mode-option{min-width:0;display:flex;align-items:center;gap:12px;text-align:left;padding:13px 15px;border:1px solid #ffffff15;border-radius:12px;background:#182722;color:#dce8df;cursor:pointer;transition:border-color .18s ease,background .18s ease,transform .18s ease}
+.mode-option:hover{border-color:#71927d;background:#1b2d25;transform:translateY(-1px)}
+.mode-option.active{border-color:#8eb69b;background:#20362b;box-shadow:inset 0 0 0 1px #8eb69b22}
+.mode-icon{width:34px;height:34px;flex:none;display:grid;place-items:center;background:#2a4035;border-radius:9px;color:#c2dfcb;font-size:19px}
+.mode-copy{min-width:0;display:block}
+.mode-copy b,.mode-copy small{display:block}
+.mode-copy b{font:700 12px Manrope,sans-serif;white-space:nowrap}
+.mode-copy small{font-size:10px;line-height:1.4;color:#8fa197;margin-top:4px}
+.mode-index{margin-left:auto;align-self:flex-start;color:#688073;font:9px 'DM Mono';letter-spacing:1px}
+.workspace{grid-template-columns:minmax(0,1.14fr) minmax(300px,.78fr);gap:16px}
+.board-panel{padding:19px 20px 15px}
+.board-head h2,.eval-head h3,.section-title h2{font-size:18px}
+.board-wrap{position:relative;width:min(100%,620px);max-width:620px;margin:16px auto 14px}
+.chessboard{width:100%}
+.move-arrow-overlay{position:absolute;inset:0;width:100%;height:100%;overflow:visible;z-index:8;pointer-events:none}
+.suggested-arrow{stroke:#e4d36f;stroke-width:15;stroke-linecap:round;opacity:.94;filter:drop-shadow(0 2px 2px #17251d99);pointer-events:stroke;cursor:pointer;transition:stroke-width .16s ease}
+.suggested-arrow:hover{stroke-width:20}
+.suggested-arrow-hit{fill:transparent;pointer-events:all;cursor:pointer;outline:none}
+.suggested-arrow-hit:focus{stroke:#f3e7a5;stroke-width:5}
+.square.best-from{background:#d8c267}
+.square.best-to{background:#b7c96a}
+.board-controls{gap:6px}
+.board-controls .ghost{padding:9px 10px}
+.board-foot{margin-top:12px}
+.move-navigation{margin-top:13px;padding-top:10px}
+.move-grid{max-height:112px}
+.side-panel{min-height:0;padding:20px;align-self:stretch}
+.mode-panel{display:flex;min-height:0}
+.mode-content{display:flex;flex:1;flex-direction:column;min-width:0}
+.panel-heading{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.panel-chip{border:1px solid #ffffff19;border-radius:6px;padding:5px 7px;color:#9db6a5;font:9px 'DM Mono';letter-spacing:1px}
+.mode-content h3{font:700 21px Manrope;margin:13px 0 7px;letter-spacing:-.6px;color:#e4eee6}
+.panel-description{font-size:11px;line-height:1.65;color:#8fa096;margin:0 0 16px;max-width:420px}
+.mode-primary{width:100%;margin:0;padding:12px 15px;font-size:12px}
+.panel-stop{width:100%;margin-top:8px;padding:9px 12px;border:1px solid #edaaa055;border-radius:8px;background:#3b2925;color:#efb2a7;font-size:10px;cursor:pointer}
+.panel-stop:hover{border-color:#e59b8d;background:#48302b}
+.mode-empty{display:flex;align-items:center;flex-direction:column;justify-content:center;text-align:center;padding:23px 15px;margin-top:14px;border:1px dashed #ffffff1c;border-radius:10px;background:#13211b;min-height:156px}
+.empty-chess-icon{display:grid;place-items:center;width:38px;height:38px;border-radius:11px;background:#263d31;color:#a9cbb5;font-size:21px;margin-bottom:10px}
+.mode-empty b{font:600 12px Manrope;color:#cad8ce}
+.mode-empty p{font-size:10px;line-height:1.6;max-width:250px;color:#819389;margin:6px 0 0}
+.suggestion-card{margin-top:14px;padding:15px;border:1px solid #a1be8c55;border-radius:11px;background:linear-gradient(145deg,#26392d,#1a2a22)}
+.suggestion-label{display:flex;align-items:center;gap:8px;color:#a9c7b1;font:9px 'DM Mono';letter-spacing:1.3px}
+.suggestion-label .status-dot{width:6px;height:6px}
+.suggestion-san{font:800 29px Manrope;color:#eef3e9;margin-top:11px;letter-spacing:-1px}
+.suggestion-coordinates{font:10px 'DM Mono';color:#a8b7a9;margin-top:2px}
+.suggestion-card p{font-size:10px;line-height:1.5;color:#9aab9e;margin:10px 0}
+.play-suggested{width:100%;margin:0;display:flex;align-items:center;justify-content:center;gap:12px;padding:11px}
+.play-suggested span{font-size:16px}
+.mode-tip{display:grid;gap:7px;margin:15px 0 13px;padding:12px 13px;border-radius:9px;background:#13211b;color:#8fa096;font-size:10px}
+.mode-tip b{color:#c6d6ca;font:600 10px Manrope;margin-bottom:1px}
+.engine-footer{margin-top:auto}
+.analysis-toolbar{display:flex;align-items:center;justify-content:space-between;margin:0 0 10px;color:#91a397;font-size:10px}
+.analysis-toolbar select{background:#122019;border:1px solid #ffffff1c;border-radius:6px;padding:7px 9px;color:#cbd9cf;font:10px 'DM Mono'}
+.analysis-result{margin-top:16px;padding-top:14px;border-top:1px solid #ffffff14}
+.analysis-eval-head{display:flex;justify-content:space-between;align-items:center;color:#8ea296;font:9px 'DM Mono';letter-spacing:1px}
+.analysis-eval-head strong{font:700 16px 'DM Mono';color:#e2ede4;letter-spacing:0}
+.analysis-result .eval-meter{margin:10px 0 13px}
+.analysis-result .engine-lines{padding:4px 0 0}
+.analysis-empty{min-height:125px;margin-top:10px}
+.review-content{padding:12px 0;min-height:0}
+.review-stats{margin:8px 0 12px}
+.review-list{max-height:270px;overflow:auto;padding-right:2px}
+.review-row{grid-template-columns:25px 1fr auto;gap:5px}
+.review-row small{font-size:8px}
+.review-disclaimer{margin:9px 0 0}
+.review-progress-text{display:block;font:9px 'DM Mono';color:#9bb0a2;margin-top:9px}
+.tools{padding:40px 0 36px}
+.section-title{margin-bottom:14px}
+.tool-grid{gap:12px}
+.tool-card{padding:18px;min-height:0}
+.tool-card h3{margin-top:11px}
+.tool-card p{line-height:1.55}
+.tool-card textarea{height:58px}
+footer{padding:19px 0 22px;gap:20px}
+.toast{bottom:12px;right:12px;max-width:min(420px,calc(100vw - 24px))}
+@media(max-width:900px){
+  .topbar{gap:26px}
+  .workspace{grid-template-columns:minmax(0,1fr) minmax(280px,.82fr)}
+  .mode-option{padding:11px 12px;gap:9px}
+  .mode-copy b{font-size:11px}
+  .mode-copy small{font-size:9px}
+  .board-panel{padding:16px}
+  .side-panel{padding:16px}
+}
+@media(max-width:760px){
+  .topbar{height:66px}
+  .intro{padding:34px 0 24px}
+  .mode-switcher{grid-template-columns:1fr;gap:7px;margin-bottom:12px}
+  .mode-option{padding:10px 12px}
+  .mode-icon{width:30px;height:30px}
+  .mode-copy small{font-size:10px}
+  .mode-index{align-self:center}
+  .workspace{grid-template-columns:1fr;gap:12px}
+  .board-wrap{max-width:580px}
+  .side-panel{min-height:0}
+  .mode-content{min-height:0}
+  .mode-tip{grid-template-columns:repeat(3,1fr)}
+  .mode-tip b{grid-column:1/-1}
+  .tools{padding:34px 0}
+  .tool-card{min-height:0}
+}
+@media(max-width:560px){
+  .app-shell{padding:0 14px}
+  .topbar{height:62px}
+  .intro{padding:29px 0 20px}
+  .intro h1{font-size:44px;letter-spacing:-2.3px}
+  .intro-note{padding:11px 13px;margin-top:17px}
+  .board-panel{padding:12px 10px}
+  .board-wrap{margin:13px auto 12px}
+  .board-controls{gap:5px}
+  .board-controls .ghost{padding:8px 8px;font-size:9px}
+  .mode-tip{grid-template-columns:1fr;gap:5px}
+  .mode-tip b{grid-column:auto}
+  .side-panel{padding:15px}
+  .mode-content h3{font-size:19px}
+  .tool-grid{grid-template-columns:1fr}
+  .tool-card{padding:16px}
+  .section-title .muted{display:none}
+  footer{gap:12px;flex-wrap:wrap}
+  footer .brand{width:100%}
+  footer span:last-child{display:none}
+  .toast{font-size:9px;bottom:7px;right:7px}
+}
