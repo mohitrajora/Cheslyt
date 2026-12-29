@@ -59,3 +59,24 @@ test('load timeout cleans up the worker and allows retry', async () => {
   assert.equal(engine.ready, true);
   engine.terminate();
 });
+
+
+test('recovers when the Worker constructor throws synchronously', async () => {
+  let attempts = 0;
+  let worker;
+  const engine = new StockfishEngine({
+    workerFactory:() => {
+      attempts += 1;
+      if (attempts === 1) throw new Error('constructor failed');
+      worker = new FakeWorker();
+      return worker;
+    },
+    loadTimeoutMs:100,
+  });
+  await assert.rejects(engine.analyse('start-fen', { depth:8 }), /constructor failed/);
+  assert.equal(engine.readyPromise, null);
+  const result = await engine.analyse('start-fen', { depth:8 });
+  assert.equal(result.bestmove, 'e2e4');
+  assert.equal(attempts, 2);
+  engine.terminate();
+});

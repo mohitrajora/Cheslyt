@@ -60,23 +60,26 @@ export class StockfishEngine {
     rejectReady?.(failure);
   }
 
-  async ensureReady() {
-    if (this.ready) return;
+  ensureReady() {
+    if (this.ready) return Promise.resolve();
     if (this.readyPromise) return this.readyPromise;
 
-    this.readyPromise = new Promise((resolve, reject) => {
-      this.readyResolve = resolve;
-      this.readyReject = reject;
-      try {
-        this.worker = this.workerFactory(ENGINE_URL, {
-          type:'classic',
-          name:'cheslyt-stockfish',
-        });
-      } catch (error) {
-        this.failWorker(error);
-        return;
-      }
+    let resolveReady;
+    let rejectReady;
+    const readyPromise = new Promise((resolve, reject) => {
+      resolveReady = resolve;
+      rejectReady = reject;
+    });
+    // Publish the promise before constructing the Worker: workerFactory can throw synchronously.
+    this.readyPromise = readyPromise;
+    this.readyResolve = resolveReady;
+    this.readyReject = rejectReady;
 
+    try {
+      this.worker = this.workerFactory(ENGINE_URL, {
+        type:'classic',
+        name:'cheslyt-stockfish',
+      });
       this.worker.onmessage = (event) => this.handleMessage(String(event.data ?? ''));
       this.worker.onerror = (event) => {
         event?.preventDefault?.();
@@ -85,18 +88,14 @@ export class StockfishEngine {
       this.worker.onmessageerror = () => {
         this.failWorker(new Error('Stockfish sent an unreadable worker message. Retry the engine.'));
       };
-
       this.loadTimer = setTimeout(() => {
         this.failWorker(new Error('Stockfish did not finish loading in time. Check the WASM asset and retry.'));
       }, this.loadTimeoutMs);
-
-      try {
-        this.worker.postMessage('uci');
-      } catch (error) {
-        this.failWorker(error);
-      }
-    });
-    return this.readyPromise;
+      this.worker.postMessage('uci');
+    } catch (error) {
+      this.failWorker(error);
+    }
+    return readyPromise;
   }
 
   handleMessage(line) {
