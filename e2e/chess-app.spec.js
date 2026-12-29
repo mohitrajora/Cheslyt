@@ -89,7 +89,10 @@ test('captures the board-first report at desktop and mobile sizes', async ({ pag
   await expect(page.locator('.eval-vertical-white')).toHaveCount(0);
   const desktopBoard = await page.locator('.board-card').boundingBox();
   const desktopPanel = await page.locator('.report-panel').boundingBox();
+  const desktopSubtitle = await page.locator('.report-subtitle').boundingBox();
+  const desktopActions = await page.locator('.report-heading-actions').boundingBox();
   expect(desktopBoard.x).toBeLessThan(desktopPanel.x);
+  expect(desktopSubtitle.x + desktopSubtitle.width).toBeLessThanOrEqual(desktopActions.x);
   const desktopDocumentScrolls = await page.evaluate(() => document.documentElement.scrollHeight > window.innerHeight);
   expect(desktopDocumentScrolls).toBe(false);
   await page.screenshot({ path:'artifacts/cheslyt-report-1366.png', fullPage:true });

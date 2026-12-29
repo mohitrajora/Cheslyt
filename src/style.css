@@ -70,10 +70,10 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 .report-screen,.import-screen{min-width:0;min-height:0;overflow:hidden}
 .report-screen{display:flex;flex-direction:column;gap:10px;padding:12px 22px 10px}
 .report-heading{flex:none;min-height:58px;display:flex;align-items:center;justify-content:space-between;gap:18px}
-.report-title-block{min-width:0}
+.report-title-block{flex:1;min-width:0}
 .eyebrow{color:#a2acbf;font-size:12px;font-weight:850;letter-spacing:1.25px}
 .report-heading h1{margin:3px 0 2px;color:var(--ink);font-size:22px;line-height:1.15;letter-spacing:-.65px;font-weight:780;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.report-subtitle{color:var(--muted);font-size:12px;line-height:1.35}
+.report-subtitle{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:12px;line-height:1.35}
 .report-heading-actions{display:flex;align-items:center;gap:9px;flex:none}
 .mode-chip{height:36px;padding:0 12px;border:1px solid #51462f;border-radius:9px;background:#2b2924;color:#eac16e;font-size:12px;font-weight:750}
 .mode-chip.selected{background:#46371d;border-color:#9a7737;color:#ffda8a}
