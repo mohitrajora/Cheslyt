@@ -205,7 +205,7 @@ function App() {
   };
   const exportPgn = () => {
     const exportGame=makeGameFromHistory(startFen,moveHistory,moveHistory.length);
-    if (startFen!==START_FEN) exportGame.setHeader('SetUp','1','FEN',startFen);
+    if (startFen!==START_FEN) { exportGame.setHeader('SetUp','1'); exportGame.setHeader('FEN',startFen); }
     downloadText('cheslyt-game.pgn',exportGame.pgn({maxWidth:80}),'application/x-chess-pgn');setNotice('PGN downloaded.');
   };
 
