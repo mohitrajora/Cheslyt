@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Chess } from 'chess.js';
-import { START_FEN, boardMatrixToFen, classifyMove, isCurrentEngineRequest, makeGameFromHistory, parsePgn, scoreToWhiteCp, uciMoveToLabel, uciToSanLine } from '../src/chess-utils.js';
+import { START_FEN, boardMatrixToFen, classifyMove, isCurrentEngineRequest, isNetMaterialSacrifice, makeGameFromHistory, parsePgn, scoreToWhiteCp, uciMoveToLabel, uciToSanLine } from '../src/chess-utils.js';
 
 test('rebuilds a position from move history and selected ply', () => {
   const game=makeGameFromHistory(START_FEN,['e4','e5','Nf3'],2);
@@ -46,4 +46,20 @@ test('engine result guard rejects a changed FEN or workflow tab', () => {
   assert.equal(isCurrentEngineRequest(request, { id:4, fen:'position-b', tab:'next' }), false);
   assert.equal(isCurrentEngineRequest(request, { id:4, fen:'position-a', tab:'review' }), false);
   assert.equal(isCurrentEngineRequest(request, { id:5, fen:'position-a', tab:'next' }), false);
+});
+
+
+test('does not call Bxc6 dxc6 a Brilliant sacrifice in the Ruy Lopez', () => {
+  const position = makeGameFromHistory(START_FEN, ['e4','e5','Nf3','Nc6','Bb5','a6'], 6);
+  assert.equal(isNetMaterialSacrifice(position.fen(), 'b5c6', ['d7c6','d2d4','g8f6','b1c3']), false);
+});
+
+test('recognizes a genuine uncompensated rook sacrifice after the capture line', () => {
+  const fen = 'r3k3/8/8/8/8/8/8/R3K3 w - - 0 1';
+  assert.equal(isNetMaterialSacrifice(fen, 'a1a7', ['a8a7']), true);
+});
+
+test('does not label an equal capture and recapture as a net sacrifice', () => {
+  const fen = makeGameFromHistory(START_FEN, ['e4','e5','Nf3','Nc6','Bb5','a6'], 6).fen();
+  assert.equal(isNetMaterialSacrifice(fen, 'b5c6', ['d7c6']), false);
 });

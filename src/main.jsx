@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Chess } from 'chess.js';
 import { StockfishEngine } from './engine.js';
-import { START_FEN, isCurrentEngineRequest, makeGameFromHistory, parsePgn, scoreToWhiteCp, uciToSanLine, classifyMove } from './chess-utils.js';
+import { START_FEN, isCurrentEngineRequest, isNetMaterialSacrifice, makeGameFromHistory, parsePgn, scoreToWhiteCp, uciToSanLine, classifyMove } from './chess-utils.js';
 import { describePgn, fetchPlayerGames, splitPgnCollection } from './platform-import.js';
 import './style.css';
 
@@ -382,10 +382,8 @@ function App() {
         const afterForMover = mover === 'w' ? afterWhite : -afterWhite;
         const loss = beforeForMover == null || afterForMover == null ? 0 : Math.max(0, Math.round(beforeForMover - afterForMover));
         const bestSan = bestUci ? uciToSanLine(beforeFen, [bestUci])[0] || bestUci : 'Unavailable';
-        const pieceValue = { p:1, n:3, b:3, r:5, q:9, k:0 }[playedMove.piece] || 0;
-        const opponentReply = afterResult.bestmove || '';
-        const offeredPiece = opponentReply.slice(2, 4) === playedMove.to && opponentReply.slice(0, 2) !== playedMove.from;
-        const brilliant = playedUci !== bestUci && offeredPiece && pieceValue >= 3 && loss <= 25;
+        const followingLine = afterResult.lines?.[0]?.pv || [];
+        const brilliant = loss <= 25 && isNetMaterialSacrifice(beforeFen, playedUci, followingLine);
         const quality = classifyMove(loss, playedUci, bestUci, brilliant);
 
         rows.push({

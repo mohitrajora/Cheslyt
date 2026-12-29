@@ -88,3 +88,54 @@ export function isCurrentEngineRequest(request, current) {
     request.tab === current.tab
   );
 }
+
+
+const MATERIAL_VALUES = { p:1, n:3.05, b:3.25, r:5, q:9, k:0 };
+
+function materialBalanceFor(game, color) {
+  let balance = 0;
+  for (const rank of game.board()) {
+    for (const piece of rank) {
+      if (!piece) continue;
+      const value = MATERIAL_VALUES[piece.type] || 0;
+      balance += piece.color === color ? value : -value;
+    }
+  }
+  return balance;
+}
+
+export function isNetMaterialSacrifice(fenBefore, playedUci, followUpLine = [], minimumLoss = 2.8) {
+  if (!/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(playedUci || '')) return false;
+  const game = new Chess(fenBefore);
+  const sacrificeColor = game.turn();
+  const beforeBalance = materialBalanceFor(game, sacrificeColor);
+  const from = playedUci.slice(0, 2);
+  const to = playedUci.slice(2, 4);
+  const sacrificePiece = game.get(from);
+  if (!sacrificePiece || sacrificePiece.color !== sacrificeColor || MATERIAL_VALUES[sacrificePiece.type] < 2.8) return false;
+  try {
+    game.move({ from, to, promotion:playedUci[4] || 'q' });
+  } catch {
+    return false;
+  }
+
+  let sacrificeWasCaptured = false;
+  for (const uci of (followUpLine || []).slice(0, 8)) {
+    if (!/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(uci)) break;
+    let reply;
+    try {
+      reply = game.move({ from:uci.slice(0, 2), to:uci.slice(2, 4), promotion:uci[4] || 'q' });
+    } catch {
+      break;
+    }
+    if (!reply) break;
+    if (reply.color !== sacrificeColor && reply.to === to && reply.captured === sacrificePiece.type) {
+      sacrificeWasCaptured = true;
+    }
+    if (game.isGameOver()) break;
+  }
+
+  const balanceAfterLine = materialBalanceFor(game, sacrificeColor);
+  const netMaterialLoss = beforeBalance - balanceAfterLine;
+  return sacrificeWasCaptured && netMaterialLoss >= minimumLoss;
+}
