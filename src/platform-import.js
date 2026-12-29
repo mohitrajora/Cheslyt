@@ -103,10 +103,15 @@ async function loadLichess(username, limit) {
   return games.slice(0, limit);
 }
 
-export async function fetchPlayerGames(platform, username, limit = 20) {
+export function validatePlatformUsername(username) {
   const player = String(username || '').trim();
   if (!player) throw new Error('Enter a username first.');
-  if (/[\\/\\s]/.test(player)) throw new Error('Enter the username only, without a profile URL or spaces.');
+  if (/[\\/\s]/.test(player)) throw new Error('Enter the username only, without a profile URL or spaces.');
+  return player;
+}
+
+export async function fetchPlayerGames(platform, username, limit = 20) {
+  const player = validatePlatformUsername(username);
   const boundedLimit = Math.max(1, Math.min(50, Number(limit) || 20));
   if (platform === 'chesscom') return loadChessCom(player, boundedLimit);
   if (platform === 'lichess') return loadLichess(player, boundedLimit);
