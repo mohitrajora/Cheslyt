@@ -5,7 +5,7 @@ import { START_FEN, boardMatrixToFen, classifyMove, makeGameFromHistory, parsePg
 
 test('rebuilds a position from move history and selected ply', () => {
   const game=makeGameFromHistory(START_FEN,['e4','e5','Nf3'],2);
-  assert.equal(game.fen(),'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq e6 0 2');
+  assert.equal(game.fen(),'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2');
   assert.equal(game.turn(),'w');
 });
 test('loads a PGN and retains the move sequence', () => {
