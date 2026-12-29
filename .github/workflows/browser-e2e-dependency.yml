@@ -1,0 +1,23 @@
+name: Prepare browser test dependency
+on:
+  push:
+permissions:
+  contents: write
+jobs:
+  install-playwright:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: browser-e2e-setup
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --save-dev @playwright/test --ignore-scripts
+      - name: Commit generated package manifest and lockfile
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package.json package-lock.json
+          git commit -m "test: add Playwright browser smoke tests dependency"
+          git push origin HEAD
