@@ -45,12 +45,12 @@ function App() {
   const [targets,setTargets] = useState([]);
   const [fenInput,setFenInput] = useState('');
   const [pgnInput,setPgnInput] = useState('');
-  const [notice,setNotice] = useState('Select a piece to see its legal moves.');
-  const [tab,setTab] = useState('engine');
+  const [notice,setNotice] = useState('Choose a mode to get started.');
+  const [mode,setMode] = useState('guess');
+  const [guessResult,setGuessResult] = useState(null);
   const [engineState,setEngineState] = useState('idle');
   const [engineError,setEngineError] = useState('');
   const [lines,setLines] = useState([]);
-  const [bestMove,setBestMove] = useState(null);
   const [depth,setDepth] = useState(15);
   const [reviewRows,setReviewRows] = useState([]);
   const [reviewProgress,setReviewProgress] = useState({done:0,total:0});
@@ -65,9 +65,20 @@ function App() {
   const currentFen = game.fen();
   const currentTurn = game.turn();
   const currentEval = lines[0] ? lines[0].score : null;
+  const suggestionUci = guessResult && /^[a-h][1-8][a-h][1-8][qrbn]?$/.test(guessResult.bestmove || '') ? guessResult.bestmove : null;
+  const suggestedSan = suggestionUci ? uciToSanLine(currentFen,[suggestionUci])[0] : null;
+  const squareCenter = (square) => {
+    const file = FILES.indexOf(square[0]);
+    const rank = Number(square[1]) - 1;
+    const column = orientation === 'w' ? file : 7-file;
+    const row = orientation === 'w' ? 7-rank : rank;
+    return {x:column*100+50,y:row*100+50};
+  };
+  const arrowStart = suggestionUci ? squareCenter(suggestionUci.slice(0,2)) : null;
+  const arrowEnd = suggestionUci ? squareCenter(suggestionUci.slice(2,4)) : null;
 
   useEffect(() => () => engine.terminate(),[engine]);
-  useEffect(() => { setLines([]); setBestMove(null); },[currentFen]);
+  useEffect(() => { setLines([]); setGuessResult(null); },[currentFen]);
 
   const board = useMemo(() => {
     const result = [];
@@ -87,16 +98,16 @@ function App() {
   },[game,orientation,isEditing,editMatrix]);
 
   const clearSelection = () => {setSelected(null);setTargets([]);};
-  const movePiece = (from,to) => {
+  const movePiece = (from,to,promotion='q') => {
     if (isEditing || engineState==='loading' || !from || !to || game.isGameOver()) return false;
     engine.stop();
     if (engineState==='thinking') setEngineState('ready');
     const next = new Chess(currentFen);
     try {
-      const move = next.move({from,to,promotion:'q'});
+      const move = next.move({from,to,promotion});
       if (!move) return false;
       const updated = moveHistory.slice(0,ply).concat(move.san);
-      setMoveHistory(updated); setPly(updated.length); setNotice(move.san+' played. Analyse the new position when ready.'); clearSelection();
+      setMoveHistory(updated); setPly(updated.length); setNotice(move.san+' played. Find the next move or analyse the new position.'); clearSelection();
       return true;
     } catch {return false;}
   };
@@ -124,7 +135,7 @@ function App() {
     try {
       const parsed=new Chess(fenInput.trim());engine.stop();setEngineState('ready');
       setStartFen(parsed.fen());setMoveHistory([]);setPly(0);setIsEditing(false);setEditMatrix(null);
-      setLastImportName('Custom FEN position');setNotice('FEN position loaded successfully.');setTab('engine');clearSelection();
+      setLastImportName('Custom FEN position');setNotice('FEN position loaded successfully.');setMode('analyse');clearSelection();
     } catch {setNotice('Invalid FEN. Check the notation and try again.');}
   };
   const loadPgnText = (pgn,name) => {
@@ -132,7 +143,7 @@ function App() {
       const parsed=parsePgn(pgn);engine.stop();setEngineState('ready');
       setStartFen(parsed.startFen);setMoveHistory(parsed.moves);setPly(parsed.moves.length);
       setIsEditing(false);setEditMatrix(null);setLastImportName(parsed.headers.Event||name||'Imported PGN game');
-      setNotice('Loaded '+parsed.moves.length+' half-moves from PGN.');setTab('review');setReviewRows([]);clearSelection();
+      setNotice('Loaded '+parsed.moves.length+' half-moves from PGN.');setMode('review');setReviewRows([]);clearSelection();
     } catch {setNotice('Could not parse this PGN. Check the file or pasted game text.');}
   };
   const onPgnFile = async (event) => {
@@ -157,13 +168,33 @@ function App() {
   };
   const cancelPositionEdit = () => {setIsEditing(false);setEditMatrix(null);setNotice('Position editing cancelled.');};
 
+  const runGuess = async () => {
+    if (isEditing) {setNotice('Save or cancel the position editor before finding a move.');return;}
+    if (game.isGameOver()) {setNotice('This position has no legal next move.');return;}
+    setGuessResult(null);setLines([]);setEngineState('loading');setEngineError('');setNotice('Finding the strongest next move…');
+    try {
+      const result=await engine.analyse(currentFen,{depth:14,multiPV:1,onUpdate:()=>setEngineState('thinking')});
+      if (!result.cancelled) {
+        setGuessResult(result);setEngineState('ready');
+        setNotice(result.bestmove && result.bestmove!=='(none)' ? 'Best move found. Follow the arrow or play the suggested move.' : 'No legal move is available.');
+      }
+    } catch(error) {
+      setEngineError(error.message||'Stockfish worker failed.');setNotice('The engine could not start. Check the Stockfish browser files.');setEngineState('error');
+    }
+  };
+  const playSuggestedMove = () => {
+    if (!suggestionUci) return;
+    const played=movePiece(suggestionUci.slice(0,2),suggestionUci.slice(2,4),suggestionUci[4]||'q');
+    if (played) setNotice('Played '+(suggestedSan||'the suggested move')+'. Your turn to continue.');
+  };
+
   const runAnalysis = async () => {
     if (isEditing) {setNotice('Save or cancel the position editor before analysing.');return;}
-    setEngineState('loading');setEngineError('');setNotice('Loading Stockfish in your browser…');
+    setGuessResult(null);setEngineState('loading');setEngineError('');setNotice('Analysing this position with Stockfish…');
     try {
       const result=await engine.analyse(currentFen,{depth,multiPV:3,onUpdate:(value)=>{setLines(value);setEngineState('thinking');}});
       if (!result.cancelled) {
-        setBestMove(result.bestmove);setLines(result.lines);
+        setLines(result.lines);
         setNotice(result.bestmove?'Analysis complete at depth '+depth+'.':'No legal moves in this position.');
         setEngineState('ready');
       }
@@ -175,7 +206,7 @@ function App() {
 
   const startReview = async () => {
     if (!moveHistory.length) {setNotice('Play or import a game before starting a review.');return;}
-    cancelReviewRef.current=false;setReviewRunning(true);setReviewRows([]);setReviewProgress({done:0,total:moveHistory.length});setTab('review');
+    cancelReviewRef.current=false;setReviewRunning(true);setReviewRows([]);setReviewProgress({done:0,total:moveHistory.length});setMode('review');
     setNotice('Reviewing each move with Stockfish…');
     const rows=[];
     try {
@@ -222,6 +253,17 @@ function App() {
     <main id="top">
       <section className="intro"><div><div className="eyebrow">YOUR CHESS WORKSPACE</div><h1>Think deeper.<br/><em>Play better.</em></h1><p>Study positions, find stronger moves and understand your games.</p></div>
         <div className="intro-note"><span className="note-icon">✦</span><div><b>Clarity over clutter</b><small>Focused tools for thoughtful analysis.</small></div></div></section>
+      <section className="mode-switcher" id="review" aria-label="Choose a chess mode">
+        <button className={mode==='guess'?'mode-option active':'mode-option'} onClick={()=>setMode('guess')}>
+          <span className="mode-icon">↗</span><span className="mode-copy"><b>Guess the next move</b><small>Reveal one strong move and play it on the board.</small></span><span className="mode-index">01</span>
+        </button>
+        <button className={mode==='analyse'?'mode-option active':'mode-option'} onClick={()=>setMode('analyse')}>
+          <span className="mode-icon">⌕</span><span className="mode-copy"><b>Analyse position</b><small>See evaluation, best lines and alternatives.</small></span><span className="mode-index">02</span>
+        </button>
+        <button className={mode==='review'?'mode-option active':'mode-option'} onClick={()=>setMode('review')}>
+          <span className="mode-icon">▤</span><span className="mode-copy"><b>Game review</b><small>Review the moves from your complete game.</small></span><span className="mode-index">03</span>
+        </button>
+      </section>
       <section className="workspace" id="analysis">
         <div className="board-panel">
           <div className="board-head"><div><span className="eyebrow">LIVE POSITION</span><h2>Analysis board</h2></div><span className="turn"><span className={'turn-dot '+(currentTurn==='w'?'white':'black')}/>{isEditing?'Position editor':currentTurn==='w'?'White to move':'Black to move'}</span></div>
@@ -229,7 +271,7 @@ function App() {
             <div className="editor-actions"><label>Side to move <select value={editorTurn} onChange={(event)=>setEditorTurn(event.target.value)}><option value="w">White</option><option value="b">Black</option></select></label><button className="outline" onClick={saveEditedPosition}>Save position</button><button className="text-action" onClick={cancelPositionEdit}>Cancel</button></div></div>}
           <div className="board-wrap"><div className="chessboard" role="group" aria-label="Interactive chessboard">
             {board.flat().map((cell,index)=>{
-              const bestFrom=bestMove&&bestMove.slice(0,2)===cell.square;const bestTo=bestMove&&bestMove.slice(2,4)===cell.square;
+              const bestFrom=suggestionUci&&suggestionUci.slice(0,2)===cell.square;const bestTo=suggestionUci&&suggestionUci.slice(2,4)===cell.square;
               return <button key={cell.square} type="button" aria-label={cell.square+(cell.piece?' '+(cell.piece.color==='w'?'white ':'black ')+cell.piece.type:'')}
                 draggable={Boolean(!isEditing&&engineState!=='loading'&&cell.piece&&cell.piece.color===currentTurn&&!game.isGameOver())}
                 onClick={()=>handleSquare(cell.square)}
@@ -242,28 +284,73 @@ function App() {
                 {index>=56&&<span className="filecoord">{cell.square[0]}</span>}{targets.includes(cell.square)&&!cell.piece&&<span className="legal-dot"/>}
               </button>;
             })}
-          </div></div>
+          </div>
+            {mode==='guess' && suggestionUci && arrowStart && arrowEnd && <svg className="move-arrow-overlay" viewBox="0 0 800 800" aria-label="Suggested move arrow">
+              <defs><marker id="cheslyt-arrow-head" markerWidth="9" markerHeight="9" refX="6" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#e4d36f"/></marker></defs>
+              <line x1={arrowStart.x} y1={arrowStart.y} x2={arrowEnd.x} y2={arrowEnd.y} className="suggested-arrow" markerEnd="url(#cheslyt-arrow-head)" onClick={playSuggestedMove} />
+              <circle cx={arrowEnd.x} cy={arrowEnd.y} r="42" className="suggested-arrow-hit" role="button" tabIndex="0" aria-label="Play suggested move" onClick={playSuggestedMove} onKeyDown={(event)=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();playSuggestedMove();}}}/>
+            </svg>}
+          </div>
           <div className="board-controls"><button className="ghost" onClick={()=>goToPly(ply-1)} disabled={ply===0||isEditing}>↶ Back</button><button className="ghost" onClick={()=>goToPly(ply+1)} disabled={ply>=moveHistory.length||isEditing}>Forward ↷</button><button className="ghost" onClick={()=>goToPly(0)} disabled={isEditing}>⇤ Start</button><button className="ghost" onClick={()=>goToPly(moveHistory.length)} disabled={isEditing}>End ⇥</button>
             {isEditing?<button className="outline edit-mode-button" onClick={saveEditedPosition}>Save position</button>:<button className="ghost" onClick={beginPositionEdit}>✎ Edit position</button>}
-            <button className="primary" onClick={runAnalysis} disabled={isEditing||engineState==='loading'||engineState==='thinking'||reviewRunning}>✦ Analyse position</button>{engineState==='thinking'&&<button className="stop-button" onClick={stopAnalysis}>Stop</button>}</div>
+            {engineState==='thinking'&&<button className="stop-button" onClick={stopAnalysis}>Stop engine</button>}</div>
           <div className="board-foot"><span>{isEditing?'Editing custom position':game.isCheckmate()?'Checkmate':game.isStalemate()?'Stalemate':game.isCheck()?'Check':game.isDraw()?'Draw':'Standard chess'} · {currentTurn==='w'?'White':'Black'} to move</span><span>{ply}/{moveHistory.length} half-moves</span></div>
           <div className="move-navigation"><div className="move-navigation-head"><span>GAME MOVES</span><span>{lastImportName}</span></div>
             {pairs.length?<div className="move-grid">{pairs.map((pair)=><React.Fragment key={pair.number}><span className="move-number">{pair.number}.</span><button className={ply===pair.number*2-1?'move-active':''} onClick={()=>goToPly(pair.number*2-1)}>{pair.white}</button>{pair.black?<button className={ply===pair.number*2?'move-active':''} onClick={()=>goToPly(pair.number*2)}>{pair.black}</button>:<span/>}</React.Fragment>)}</div>:<p className="muted">Your moves appear here. Play on the board or import a PGN game.</p>}
           </div>
         </div>
-        <aside className="side-panel">
-          <div className="eval-head"><div><span className="eyebrow">ENGINE EVALUATION</span><h3>Position insight</h3></div><span className="eval-badge">{formatEval(currentEval,currentTurn)}</span></div>
-          <div className="eval-meter"><div className="eval-white" style={{width:evalWidth(currentEval,currentTurn)+'%'}}/><div className="eval-black"/></div>
-          <div className="eval-summary">{lines.length?<><b>{bestMove?uciMoveToLabel(bestMove):'Calculating best move'}</b><p>{currentEval&&currentEval.type==='mate'?'Forced mate in '+Math.abs(currentEval.value)+' according to the current search.':'Evaluation '+formatEval(currentEval,currentTurn)+' from White’s perspective.'}</p></>:<><span className="eval-illustration">♟</span><b>Ready when you are</b><p>Run Stockfish to see the best move, evaluation and alternative continuations.</p></>}</div>
-          <div className="tabs"><button className={tab==='engine'?'chosen':''} onClick={()=>setTab('engine')}>Engine lines</button><button id="review" className={tab==='review'?'chosen':''} onClick={()=>setTab('review')}>Game review</button></div>
-          {tab==='engine'?<div className="engine-lines">{lines.length?lines.map((line)=><div className="engine-line" key={line.multipv}><div className="engine-line-head"><b>{line.multipv===1?'Best line':'Alternative '+(line.multipv-1)}</b><span>{formatEval(line.score,currentTurn)} · depth {line.depth}</span></div><p>{uciToSanLine(currentFen,line.pv).join(' ')||'Searching…'}</p></div>):<p className="muted">No analysis yet. The first search loads Stockfish in your browser.</p>}</div>:<div className="review-content">
-            {reviewRows.length>0&&<div className="review-stats"><div><strong>{accuracy}%</strong><span>Estimated accuracy*</span></div><div><strong>{reviewRows.filter((row)=>row.quality==='Blunder').length}</strong><span>Blunders</span></div><div><strong>{reviewRows.length}</strong><span>Moves reviewed</span></div></div>}
-            {reviewRunning&&<div className="progress-track"><div style={{width:(reviewProgress.total?reviewProgress.done/reviewProgress.total*100:0)+'%'}}/></div>}
-            {reviewRows.length?<div className="review-list">{reviewRows.map((row)=><div className="review-row" key={row.index}><span>{Math.floor(row.index/2)+1}{row.color==='w'?'.':'…'}</span><b>{row.san}</b><span className={'grade grade-'+row.quality.toLowerCase()}>{row.quality}</span><small>{row.loss} cp loss</small></div>)}</div>:<p className="muted">Review a game to grade each move against Stockfish’s top choice.</p>}
-            <small className="review-disclaimer">*Accuracy and move grades are approximate centipawn-loss estimates at a limited search depth.</small>
+        <aside className="side-panel mode-panel">
+          {mode==='guess' && <div className="mode-content">
+            <div className="panel-heading"><span className="eyebrow">MOVE FINDER · SINGLE SUGGESTION</span><span className="panel-chip">PRACTICE</span></div>
+            <h3>Guess the next move</h3>
+            <p className="panel-description">Cheslyt searches the current position and points to one strong continuation. The arrow is clickable — or use the play button below.</p>
+            <button className="primary mode-primary" onClick={runGuess} disabled={isEditing||game.isGameOver()||engineState==='loading'||engineState==='thinking'||reviewRunning}>
+              {engineState==='loading'?'Loading engine…':engineState==='thinking'?'Finding the move…':'✦ Find the best move'}
+            </button>
+            {engineState==='thinking' && <button className="panel-stop" onClick={stopAnalysis}>Stop search</button>}
+            {guessResult && suggestionUci ? <div className="suggestion-card">
+              <div className="suggestion-label"><span className="status-dot"/>ENGINE SUGGESTION</div>
+              <div className="suggestion-san">{suggestedSan||'Best move'}</div>
+              <div className="suggestion-coordinates">{uciMoveToLabel(suggestionUci)}{guessResult.lines?.[0]?.depth ? ' · depth '+guessResult.lines[0].depth : ''}</div>
+              <p>Follow the arrow on the board. Click the arrow or play the move here.</p>
+              <button className="primary play-suggested" onClick={playSuggestedMove}>Play suggested move <span>↗</span></button>
+            </div> : <div className="mode-empty">
+              <span className="empty-chess-icon">♞</span>
+              <b>{guessResult ? 'No legal move' : 'Your move suggestion appears here'}</b>
+              <p>{guessResult ? 'This position is already finished.' : 'Choose “Find the best move” to calculate a move and show its arrow.'}</p>
+            </div>}
+            <div className="mode-tip"><b>How it works</b><span>1. Calculate a suggestion</span><span>2. Follow the arrow</span><span>3. Click to play it immediately</span></div>
+            <div className="engine-footer"><span className={'status-dot '+(engineState==='error'?'error':'')}/><div><b>{engineLabel}</b><small>{engineError||(engineState==='ready'?'Runs privately in this browser':'Stockfish 19 · single-threaded WASM')}</small></div></div>
           </div>}
-          <div className="engine-footer"><span className={'status-dot '+(engineState==='error'?'error':'')}/><div><b>{engineLabel}</b><small>{engineError||(engineState==='ready'?'Running locally in this browser':'Stockfish 19 · Lite single-threaded WASM')}</small></div></div>
-          <div className="analysis-settings"><label htmlFor="depth">Search depth</label><select id="depth" value={depth} onChange={(event)=>setDepth(Number(event.target.value))}>{DEPTHS.map((value)=><option key={value} value={value}>Depth {value}</option>)}</select></div>
+
+          {mode==='analyse' && <div className="mode-content">
+            <div className="panel-heading"><span className="eyebrow">ENGINE WORKSPACE · FULL ANALYSIS</span><span className="panel-chip">ANALYSE</span></div>
+            <h3>Analyse position</h3>
+            <p className="panel-description">Get a position evaluation, the engine’s top continuation and alternative lines. This does not play a move for you.</p>
+            <div className="analysis-toolbar"><label htmlFor="depth">Search depth</label><select id="depth" value={depth} onChange={(event)=>setDepth(Number(event.target.value))}>{DEPTHS.map((value)=><option key={value} value={value}>Depth {value}</option>)}</select></div>
+            <button className="primary mode-primary" onClick={runAnalysis} disabled={isEditing||game.isGameOver()||engineState==='loading'||engineState==='thinking'||reviewRunning}>
+              {engineState==='loading'?'Loading engine…':engineState==='thinking'?'Analysing…':'✦ Analyse position'}
+            </button>
+            {engineState==='thinking' && <button className="panel-stop" onClick={stopAnalysis}>Stop analysis</button>}
+            <div className="analysis-result">
+              <div className="analysis-eval-head"><span>POSITION EVALUATION</span><strong>{formatEval(currentEval,currentTurn)}</strong></div>
+              <div className="eval-meter"><div className="eval-white" style={{width:evalWidth(currentEval,currentTurn)+'%'}}/><div className="eval-black"/></div>
+              {lines.length ? <div className="engine-lines">{lines.map((line)=><div className="engine-line" key={line.multipv}><div className="engine-line-head"><b>{line.multipv===1?'Best line':'Alternative '+(line.multipv-1)}</b><span>{formatEval(line.score,currentTurn)} · depth {line.depth}</span></div><p>{uciToSanLine(currentFen,line.pv).join(' ')||'Searching…'}</p></div>)}</div> : <div className="mode-empty analysis-empty"><span className="empty-chess-icon">♟</span><b>Analysis will appear here</b><p>Run Analyse position to calculate the evaluation and up to three candidate lines.</p></div>}
+            </div>
+            <div className="engine-footer"><span className={'status-dot '+(engineState==='error'?'error':'')}/><div><b>{engineLabel}</b><small>{engineError||(engineState==='ready'?'Runs privately in this browser':'Stockfish 19 · single-threaded WASM')}</small></div></div>
+          </div>}
+
+          {mode==='review' && <div className="mode-content">
+            <div className="panel-heading"><span className="eyebrow">GAME REVIEW · MOVE BY MOVE</span><span className="panel-chip">REVIEW</span></div>
+            <h3>Understand your game</h3>
+            <p className="panel-description">Stockfish compares each played move with its top choice. Grades and accuracy are estimates at a limited search depth.</p>
+            {reviewRows.length>0 && <div className="review-stats"><div><strong>{accuracy}%</strong><span>Estimated accuracy*</span></div><div><strong>{reviewRows.filter((row)=>row.quality==='Blunder').length}</strong><span>Blunders</span></div><div><strong>{reviewRows.length}</strong><span>Moves reviewed</span></div></div>}
+            {reviewRunning && <div className="progress-track"><div style={{width:(reviewProgress.total?reviewProgress.done/reviewProgress.total*100:0)+'%'}}/></div>}
+            <button className={reviewRunning?'panel-stop':'primary mode-primary'} onClick={reviewRunning?cancelReview:startReview} disabled={!moveHistory.length&&!reviewRunning}>{reviewRunning?'Stop review':'✦ Review this game ('+moveHistory.length+' plies)'}</button>
+            {reviewRows.length ? <div className="review-list">{reviewRows.map((row)=><div className="review-row" key={row.index}><span>{Math.floor(row.index/2)+1}{row.color==='w'?'.':'…'}</span><b>{row.san}</b><span className={'grade grade-'+row.quality.toLowerCase()}>{row.quality}</span><small>{row.loss} cp loss · Best: {row.best}</small></div>)}</div> : <div className="mode-empty"><span className="empty-chess-icon">▤</span><b>No review yet</b><p>Play a game or import a PGN, then start the review here.</p></div>}
+            <small className="review-disclaimer">*Accuracy and move grades are approximate centipawn-loss estimates.</small>
+            {reviewRunning && <span className="review-progress-text">{reviewProgress.done}/{reviewProgress.total} half-moves reviewed</span>}
+          </div>}
         </aside>
       </section>
       <section className="tools" id="tools"><div className="section-title"><div><span className="eyebrow">POSITION TOOLS</span><h2>Bring your own position</h2></div><span className="muted">Import · Explore · Export</span></div>
@@ -273,7 +360,6 @@ function App() {
           <div className="tool-card compact"><div className="tool-icon">⇧</div><h3>Export & controls</h3><p>Save your game, switch board perspective or start over.</p><div className="side-choice"><button className={orientation==='w'?'side-selected':''} onClick={()=>setOrientation('w')}>White view</button><button className={orientation==='b'?'side-selected':''} onClick={()=>setOrientation('b')}>Black view</button></div><button className="outline" onClick={exportPgn} disabled={!moveHistory.length}>Download PGN ↧</button><button className="text-action" onClick={resetGame}>New game ↻</button></div>
         </div>
       </section>
-      <section className="review-action"><div><span className="eyebrow">MOVE-BY-MOVE FEEDBACK</span><h2>Understand the decisions, not just the result.</h2><p>Compare each move in your game with Stockfish’s top choice.</p></div><div className="review-action-buttons">{reviewRunning?<button className="outline" onClick={cancelReview}>Stop review</button>:<button className="primary" onClick={startReview} disabled={!moveHistory.length}>Review this game ↗</button>}{reviewRunning&&<span className="review-progress-text">{reviewProgress.done}/{reviewProgress.total} moves</span>}</div></section>
     </main>
     <div className="toast" role="status" aria-live="polite">{notice}</div>
     <footer><a className="brand" href="#top"><span className="brand-mark">♞</span><span>cheslyt</span></a><span>Chess, clearly analysed.</span><a href="/stockfish/Copying.txt" target="_blank" rel="noreferrer">Stockfish GPL-3.0 licence</a><span>Built for curious players.</span></footer>
