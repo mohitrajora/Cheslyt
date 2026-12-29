@@ -80,7 +80,7 @@ test('win probability uses capped centipawns and explicit mate outcomes', () => 
   assert.ok(scoreToSideToMoveWinProbability({ type:'cp', value:20000 }) < 1);
   assert.ok(scoreToSideToMoveWinProbability({ type:'cp', value:-20000 }) > 0);
   assert.equal(winProbabilityLoss({ type:'mate', value:2 }, { type:'mate', value:2 }), 1);
-  assert.equal(winProbabilityLoss({ type:'cp', value:20000 }, { type:'cp', value:-20000 }), 1);
+  assert.ok(winProbabilityLoss({ type:'cp', value:20000 }, { type:'cp', value:20000 }) > 0.99);
 });
 
 

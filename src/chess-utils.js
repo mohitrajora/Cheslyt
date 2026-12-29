@@ -190,9 +190,11 @@ export function createPositionEvaluationCache() {
 
 export function getPromotionChoices(fen, from, to) {
   const game = new Chess(fen);
+  const order = ['q','r','b','n'];
   return [...new Set(game.moves({ square:from, verbose:true })
     .filter((move) => move.to === to && move.promotion)
-    .map((move) => move.promotion))];
+    .map((move) => move.promotion))]
+    .sort((a, b) => order.indexOf(a) - order.indexOf(b));
 }
 
 
