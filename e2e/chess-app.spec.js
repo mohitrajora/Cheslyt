@@ -13,7 +13,7 @@ test('FEN-only positions render the board first at 360px and allow pawn promotio
   const browserErrors = collectBrowserErrors(page);
   await page.setViewportSize({ width:360, height:800 });
   await page.goto('/');
-  await page.getByRole('button', { name:/Guess the next move/i }).click();
+  await page.locator('.top-next-button').click();
 
   await page.locator('#fen-input').fill('8/P7/8/8/8/8/8/k3K3 w - - 0 1');
   await page.getByRole('button', { name:'Load FEN' }).click();
@@ -42,7 +42,7 @@ test('Stockfish arrow disappears immediately when the imported PGN position chan
   const browserErrors = collectBrowserErrors(page);
   await page.setViewportSize({ width:360, height:800 });
   await page.goto('/');
-  await page.getByRole('button', { name:/Guess the next move/i }).click();
+  await page.locator('.top-next-button').click();
 
   const pgn = '[Event "Browser smoke"]\n[White "White"]\n[Black "Black"]\n[Result "*"]\n\n1. e4 e5 2. Nf3 Nc6';
   await page.locator('.next-import-card .pgn-textarea').fill(pgn);
@@ -63,7 +63,7 @@ test('Stockfish arrow disappears immediately when the imported PGN position chan
 test('board navigation supports left and right arrow keys', async ({ page }) => {
   await page.setViewportSize({ width:1366, height:900 });
   await page.goto('/');
-  await page.getByRole('button', { name:/Guess the next move/i }).click();
+  await page.locator('.top-next-button').click();
   const pgn = '[Event "Keyboard navigation"]\n[White "White"]\n[Black "Black"]\n[Result "*"]\n\n1. e4 e5 2. Nf3 Nc6';
   await page.locator('.next-import-card .pgn-textarea').fill(pgn);
   await page.getByRole('button', { name:'Load PGN' }).click();
