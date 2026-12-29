@@ -387,8 +387,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
   .coach-mark{width:41px;height:41px}
   .coach-mark .piece-svg{width:36px;height:36px}
   .coach-content p{font-size:12px}
-  .report-actions{position:sticky;bottom:0;padding:10px 11px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -8px 18px #12172099}
-  .report-start-button{height:45px}
+  .report-actions{position:sticky;bottom:0;gap:4px;padding:6px 11px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -8px 18px #12172099}
+  .report-start-button{height:42px;min-height:42px}
+  .report-action-link{min-height:22px;padding:1px 4px}
   .site-footer{min-height:40px;display:flex;flex-wrap:wrap;gap:8px 13px;padding:10px 12px;font-size:12px}
   .site-footer>span{display:none}
   .import-screen{flex:1;min-height:calc(100dvh - 105px);overflow:visible;padding:21px 12px 30px}
