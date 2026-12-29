@@ -82,8 +82,7 @@ async function loadLichess(username, limit) {
   const url = LICHESS_API + '/' + encodeURIComponent(username.trim()) + '?max=' + limit + '&sort=dateDesc&finished=true';
   const response = await request(url, 'application/x-chess-pgn');
   const text = await response.text();
-  const pg itself = text;
-  return splitPgnCollection(pg itself).map((pgn, index) => ({
+  return splitPgnCollection(text).map((pgn, index) => ({
     ...describePgn(pgn, 'Lichess'),
     id: username + '-' + index,
     platform: 'Lichess',
