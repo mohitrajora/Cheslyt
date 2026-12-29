@@ -876,7 +876,7 @@ function App() {
               <div className="report-subtitle">
                 {hasLoadedPosition
                   ? (loadedGameMeta?.source || 'Imported game') + ' · ' + moveHistory.length + ' half-moves'
-                  : 'Import a game to unlock move quality, accuracy and turning points.'}
+                  : 'Import a game to see your report.'}
               </div>
             </div>
             <div className="report-heading-actions">

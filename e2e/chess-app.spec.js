@@ -92,6 +92,7 @@ test('captures the board-first report at desktop and mobile sizes', async ({ pag
   const desktopSubtitle = await page.locator('.report-subtitle').boundingBox();
   const desktopActions = await page.locator('.report-heading-actions').boundingBox();
   expect(desktopBoard.x).toBeLessThan(desktopPanel.x);
+  await expect(page.locator('.report-subtitle')).toHaveText('Import a game to see your report.');
   expect(desktopSubtitle.x + desktopSubtitle.width).toBeLessThanOrEqual(desktopActions.x);
   const desktopDocumentScrolls = await page.evaluate(() => document.documentElement.scrollHeight > window.innerHeight);
   expect(desktopDocumentScrolls).toBe(false);
