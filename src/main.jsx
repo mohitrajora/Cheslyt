@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Chess } from 'chess.js';
 import { StockfishEngine } from './engine.js';
-import { START_FEN, createPositionEvaluationCache, formatEngineScore, isCurrentEngineRequest, isNetMaterialSacrifice, makeGameFromHistory, parsePgn, scoreToWhiteCp, uciToSanLine, winProbabilityLoss, classifyMove } from './chess-utils.js';
+import { START_FEN, createPositionEvaluationCache, formatEngineScore, getPromotionChoices, isCurrentEngineRequest, isNetMaterialSacrifice, makeGameFromHistory, parsePgn, scoreToWhiteCp, uciToSanLine, winProbabilityLoss, classifyMove } from './chess-utils.js';
 import { describePgn, fetchPlayerGames, splitPgnCollection } from './platform-import.js';
 import './style.css';
 
@@ -87,6 +87,8 @@ function App() {
   const [importMessage, setImportMessage] = useState('');
   const [reviewPgnText, setReviewPgnText] = useState('');
   const [nextPgnText, setNextPgnText] = useState('');
+  const [fenInput, setFenInput] = useState('');
+  const [promotionRequest, setPromotionRequest] = useState(null);
   const [loadedName, setLoadedName] = useState('No game loaded');
 
   const [reviewRows, setReviewRows] = useState([]);
@@ -184,12 +186,17 @@ function App() {
     clearSelection();
   };
 
-  const movePiece = (from, to, promotion = 'q') => {
+  const movePiece = (from, to, promotion) => {
     if (!from || !to || game.isGameOver() || engineState === 'loading' || reviewRunning) return false;
+    const promotionChoices = getPromotionChoices(currentFen, from, to);
+    if (promotionChoices.length && !promotion) {
+      setPromotionRequest({ from, to, color:currentTurn });
+      return false;
+    }
     invalidateEngineRequests();
     const next = new Chess(currentFen);
     try {
-      const played = next.move({ from, to, promotion });
+      const played = next.move({ from, to, ...(promotion ? { promotion } : {}) });
       if (!played) return false;
       const updated = moveHistory.slice(0, ply).concat(played.san);
       setMoveHistory(updated);
@@ -335,6 +342,33 @@ function App() {
   const playSuggestedMove = () => {
     if (!suggestionUci) return;
     movePiece(suggestionUci.slice(0, 2), suggestionUci.slice(2, 4), suggestionUci[4] || 'q');
+  };
+
+  const choosePromotion = (piece) => {
+    const pending = promotionRequest;
+    setPromotionRequest(null);
+    if (pending) movePiece(pending.from, pending.to, piece);
+  };
+
+  const loadFenPosition = () => {
+    try {
+      const parsed = new Chess(fenInput.trim());
+      stopCurrentTask();
+      setStartFen(parsed.fen());
+      setMoveHistory([]);
+      setPly(0);
+      setReviewRows([]);
+      setReviewFocusIndex(-1);
+      setSuggestion(null);
+      setLoadedName('Imported FEN position');
+      setPromotionRequest(null);
+      setActiveTab('next');
+      setImportMessage('FEN position loaded. ' + (parsed.turn() === 'w' ? 'White' : 'Black') + ' to move.');
+      setNotice('FEN loaded. Calculate the next best move when ready.');
+      clearSelection();
+    } catch {
+      setImportMessage('Invalid FEN. Check the six FEN fields and try again.');
+    }
   };
 
   const runGameAnalysis = async () => {
@@ -842,6 +876,10 @@ function App() {
               </div>
               <textarea className="pgn-textarea" value={nextPgnText} onChange={(event) => setNextPgnText(event.target.value)} placeholder={'[Event "Your game"]\n[White "White"]\n[Black "Black"]\n\n1. e4 e5 2. Nf3 Nc6 ...'} rows={4}></textarea>
               <div className="pgn-actions"><span>Load a game to choose any move position from its notation.</span><button className="outline-button" onClick={() => loadPgnText(nextPgnText, 'next')}>Load PGN</button></div>
+              <div className="fen-import-row">
+                <label htmlFor="fen-input">Or load a single FEN position</label>
+                <div><input id="fen-input" value={fenInput} onChange={(event) => setFenInput(event.target.value)} placeholder="Paste a FEN string…" /><button className="outline-button" onClick={loadFenPosition} disabled={!fenInput.trim()}>Load FEN</button></div>
+              </div>
             </div>
 
             {moveHistory.length > 0 ? (
@@ -898,6 +936,20 @@ function App() {
         )}
       </main>
 
+      {promotionRequest && (
+        <div className="promotion-backdrop" role="presentation" onClick={() => setPromotionRequest(null)}>
+          <div className="promotion-dialog" role="dialog" aria-modal="true" aria-label="Choose promotion piece" onClick={(event) => event.stopPropagation()}>
+            <b>Promote pawn to</b>
+            <div className="promotion-options">
+              {['q','r','b','n'].map((piece) => <button key={piece} onClick={() => choosePromotion(piece)} aria-label={'Promote to ' + piece}>
+                {PIECES[promotionRequest.color + piece]}
+                <small>{({ q:'Queen', r:'Rook', b:'Bishop', n:'Knight' })[piece]}</small>
+              </button>)}
+            </div>
+            <button className="promotion-cancel" onClick={() => setPromotionRequest(null)}>Cancel</button>
+          </div>
+        </div>
+      )}
       <footer className="site-footer">
         <a className="brand footer-brand" href="#top"><span className="brand-symbol">♞</span><span>cheslyt</span></a>
         <span>Independent chess analysis workspace · Stockfish 19</span>

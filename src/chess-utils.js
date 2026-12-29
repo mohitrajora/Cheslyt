@@ -186,3 +186,11 @@ export function createPositionEvaluationCache() {
     get size() { return entries.size; },
   };
 }
+
+
+export function getPromotionChoices(fen, from, to) {
+  const game = new Chess(fen);
+  return [...new Set(game.moves({ square:from, verbose:true })
+    .filter((move) => move.to === to && move.promotion)
+    .map((move) => move.promotion))];
+}

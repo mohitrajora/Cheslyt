@@ -45,6 +45,31 @@ export function describePgn(pgn, source = 'PGN') {
   };
 }
 
+export function parseChessComGames(archiveGames, username, limit = 20) {
+  const games = [];
+  for (const game of archiveGames || []) {
+    if (!game?.pgn || (game.rules && game.rules !== 'chess')) continue;
+    try {
+      games.push({
+        ...describePgn(game.pgn, 'Chess.com'),
+        id:game.url || String(game.end_time || '') + '-' + games.length,
+        platform:'Chess.com',
+        endTime:Number(game.end_time || 0),
+        opponent:game.white?.username?.toLowerCase() === username.toLowerCase()
+          ? game.black?.username || 'Unknown opponent'
+          : game.white?.username || 'Unknown opponent',
+        timeClass:game.time_class || 'chess',
+        whiteRating:game.white?.rating,
+        blackRating:game.black?.rating,
+        gameUrl:game.url || '',
+      });
+    } catch {
+      // Ignore a malformed individual PGN; other games in the archive remain usable.
+    }
+  }
+  return games.sort((a, b) => b.endTime - a.endTime).slice(0, limit);
+}
+
 async function loadChessCom(username, limit) {
   const safeName = encodeURIComponent(username.trim().toLowerCase());
   const archiveResponse = await request(CHESS_COM_API + '/' + safeName + '/games/archives');
@@ -52,27 +77,11 @@ async function loadChessCom(username, limit) {
   if (!archiveList.length) return [];
 
   const games = [];
-  // Chess.com asks API clients to make serial requests; walk newest months first.
+  // Walk newest monthly archives first and keep requests serial.
   for (const archiveUrl of archiveList.slice(-8).reverse()) {
     const response = await request(archiveUrl);
     const data = await response.json();
-    for (const game of data.games || []) {
-      if (game.pgn && (!game.rules || game.rules === 'chess')) {
-        games.push({
-          ...describePgn(game.pgn, 'Chess.com'),
-          id: game.url || String(game.end_time || '') + '-' + games.length,
-          platform: 'Chess.com',
-          endTime: Number(game.end_time || 0),
-          opponent: game.white?.username?.toLowerCase() === username.toLowerCase()
-            ? game.black?.username || 'Unknown opponent'
-            : game.white?.username || 'Unknown opponent',
-          timeClass: game.time_class || 'chess',
-          whiteRating: game.white?.rating,
-          blackRating: game.black?.rating,
-          gameUrl: game.url || '',
-        });
-      }
-    }
+    games.push(...parseChessComGames(data.games || [], username, limit));
     if (games.length >= limit) break;
   }
   return games.sort((a, b) => b.endTime - a.endTime).slice(0, limit);

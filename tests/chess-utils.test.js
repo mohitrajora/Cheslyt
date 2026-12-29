@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Chess } from 'chess.js';
-import { START_FEN, boardMatrixToFen, classifyMove, createPositionEvaluationCache, formatEngineScore, isCurrentEngineRequest, isNetMaterialSacrifice, makeGameFromHistory, parsePgn, scoreToSideToMoveWinProbability, scoreToWhiteCp, scoreToWhiteWinProbability, uciMoveToLabel, uciToSanLine, winProbabilityLoss } from '../src/chess-utils.js';
+import { START_FEN, boardMatrixToFen, classifyMove, createPositionEvaluationCache, formatEngineScore, getPromotionChoices, isCurrentEngineRequest, isNetMaterialSacrifice, makeGameFromHistory, parsePgn, scoreToSideToMoveWinProbability, scoreToWhiteCp, scoreToWhiteWinProbability, uciMoveToLabel, uciToSanLine, winProbabilityLoss } from '../src/chess-utils.js';
 
 test('rebuilds a position from move history and selected ply', () => {
   const game=makeGameFromHistory(START_FEN,['e4','e5','Nf3'],2);
@@ -101,4 +101,11 @@ test('reuses evaluations by FEN, depth and MultiPV but not across settings', asy
   await cache.analyse(engine, 'same-fen', { depth:14, multiPV:3 });
   await cache.analyse(engine, 'same-fen', { depth:12, multiPV:1 });
   assert.equal(calls, 3);
+});
+
+
+test('returns all legal promotion choices for a pawn reaching the last rank', () => {
+  const fen = '8/P7/8/8/8/8/8/k3K3 w - - 0 1';
+  assert.deepEqual(getPromotionChoices(fen, 'a7', 'a8'), ['q','r','b','n']);
+  assert.deepEqual(getPromotionChoices(START_FEN, 'e2', 'e4'), []);
 });
