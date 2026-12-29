@@ -133,6 +133,9 @@ function App() {
     row.index > (focusedReviewRow?.index ?? -1) &&
     ['Inaccuracy','Mistake','Blunder'].includes(row.quality)
   ) || null;
+  const nextBlunder = reviewRows.find((row) =>
+    row.index > (focusedReviewRow?.index ?? -1) && row.quality === 'Blunder'
+  ) || reviewRows.find((row) => row.quality === 'Blunder') || null;
   const focusedWhiteWinPercent = focusedReviewRow
     ? scoreToWhiteWinProbability(focusedReviewRow.beforeScore, focusedReviewRow.color) * 100
     : 50;
@@ -633,20 +636,10 @@ function App() {
   }[engineState];
 
   const renderBoard = (showArrow = false) => (
-    <section className="board-card">
-      <div className="board-card-head">
-        <div>
-          <div className="eyebrow">CURRENT POSITION</div>
-          <h2>Chessboard</h2>
-        </div>
-        <div className="turn-indicator">
-          <span className={'turn-disc ' + (currentTurn === 'w' ? 'white' : 'black')}></span>
-          <span>{currentTurn === 'w' ? 'White to move' : 'Black to move'}</span>
-        </div>
-      </div>
+    <section className="board-card" aria-label="Chessboard">
       <div className="board-wrap">
         <div className="chessboard" role="group" aria-label="Interactive chessboard">
-          {board.map((cell, index) => {
+          {board.map((cell) => {
             const isArrowFrom = showArrow && suggestionUci && cell.square === suggestionUci.slice(0, 2);
             const isArrowTo = showArrow && suggestionUci && cell.square === suggestionUci.slice(2, 4);
             const isLastMove = lastPlayedMove && (lastPlayedMove.from === cell.square || lastPlayedMove.to === cell.square);
@@ -688,7 +681,7 @@ function App() {
           <svg className="move-arrow-overlay" viewBox="0 0 800 800" aria-label="Stockfish best move arrow">
             <defs>
               <marker id="next-move-arrow-head" markerWidth="10" markerHeight="10" refX="7" refY="5" orient="auto">
-                <path d="M0,0 L9,5 L0,10 Z" fill="#d59d35"></path>
+                <path d="M0,0 L9,5 L0,10 Z" fill="#F2B134"></path>
               </marker>
             </defs>
             <line
@@ -714,39 +707,6 @@ function App() {
           </svg>
         )}
       </div>
-      <div className="board-tools">
-        <div className="move-stepper">
-          <button type="button" onClick={() => goToPly(0)} disabled={ply === 0} aria-label="First position">⇤</button>
-          <button type="button" onClick={() => goToPly(ply - 1)} disabled={ply === 0} aria-label="Previous move">‹</button>
-          <span>{ply} / {moveHistory.length}</span>
-          <button type="button" onClick={() => goToPly(ply + 1)} disabled={ply === moveHistory.length} aria-label="Next move">›</button>
-          <button type="button" onClick={() => goToPly(moveHistory.length)} disabled={ply === moveHistory.length} aria-label="Final position">⇥</button>
-        </div>
-        <div className="board-actions">
-          <button type="button" className="subtle-button" onClick={() => setOrientation((value) => value === 'w' ? 'b' : 'w')}>⇅ Flip</button>
-          <button type="button" className="subtle-button" onClick={resetGame}>↺ Reset</button>
-        </div>
-      </div>
-      <div className="board-meta">
-        <span>{loadedName}</span>
-        <span>{game.isCheckmate() ? 'Checkmate' : game.isStalemate() ? 'Stalemate' : game.isCheck() ? 'Check' : currentTurn === 'w' ? 'White to move' : 'Black to move'}</span>
-      </div>
-      {movePairs.length > 0 && (
-        <div className="notation-block">
-          <div className="notation-heading"><span>MOVE LIST</span><span>Tap a move to jump to its position</span></div>
-          <div className="notation-grid">
-            {movePairs.map((pair) => (
-              <React.Fragment key={pair.number}>
-                <span className="move-number">{pair.number}.</span>
-                <button className={ply === pair.number * 2 - 1 ? 'move-current' : ''} onClick={() => goToPly(pair.number * 2 - 1)}>{pair.white}</button>
-                {pair.black
-                  ? <button className={ply === pair.number * 2 ? 'move-current' : ''} onClick={() => goToPly(pair.number * 2)}>{pair.black}</button>
-                  : <span></span>}
-              </React.Fragment>
-            ))}
-          </div>
-        </div>
-      )}
     </section>
   );
 
@@ -794,33 +754,98 @@ function App() {
                 <button className={platform === 'chesscom' ? 'platform-choice chosen' : 'platform-choice'} onClick={() => setPlatform('chesscom')}>
                   <span className="platform-mark chesscom-mark">C</span><span><b>Chess.com</b><small>Public player profile</small></span>
                 </button>
+               return (
+    <div className="app-shell">
+      <header className="topbar">
+        <a className="brand" href="#top" aria-label="Cheslyt home">
+          <span className="brand-symbol"><ChessPiece color="w" type="n" /></span>
+          <span className="brand-word">cheslyt<span className="brand-period">.</span></span>
+        </a>
+        <nav className="main-tabs" aria-label="Main navigation">
+          <button className={pageTab === 'report' ? 'tab active' : 'tab'} onClick={() => setPageTab('report')}>Report</button>
+          <button className={pageTab === 'review' ? 'tab active' : 'tab'} onClick={() => setPageTab('review')}>Review</button>
+        </nav>
+        <button className="top-next-button" onClick={() => openImport('next')} aria-label="Guess the next move">
+          <span aria-hidden="true">↗</span> Next move
+        </button>
+        <div className="engine-status" aria-live="polite">
+          <span className={'engine-light ' + engineState}></span>
+          <span>{engineLabel}</span>
+        </div>
+        <div className="settings-wrap">
+          <button className="settings-button" onClick={() => setSettingsOpen((value) => !value)} aria-label="Settings" aria-expanded={settingsOpen}>⚙</button>
+          {settingsOpen && (
+            <div className="settings-popover">
+              <div className="settings-title">Analysis settings</div>
+              <label htmlFor="settings-depth">Stockfish depth</label>
+              <select id="settings-depth" value={depth} onChange={(event) => setDepth(Number(event.target.value))}>
+                <option value="10">10 · Fast</option>
+                <option value="12">12 · Balanced</option>
+                <option value="14">14 · Deeper</option>
+              </select>
+              <button onClick={() => setOrientation((value) => value === 'w' ? 'b' : 'w')}>Flip board</button>
+              <button onClick={() => { resetGame(); setSettingsOpen(false); }}>Reset board</button>
+            </div>
+          )}
+        </div>
+      </header>
+
+      {pageTab === 'review' ? (
+        <main className="import-screen" id="top">
+          <div className="import-screen-head">
+            <div>
+              <div className="eyebrow">CHESSLYT · GAME REVIEW</div>
+              <h1>Bring your game in.</h1>
+              <p>Import a public game or drop in a PGN. Analysis stays in your browser.</p>
+            </div>
+            <div className="privacy-note"><span>●</span> Public games only · No password needed</div>
+          </div>
+
+          <div className="import-workflow-switch" role="group" aria-label="Import workflow">
+            <button className={activeTab === 'review' ? 'workflow-option selected' : 'workflow-option'} onClick={() => setActiveTab('review')}>
+              <span className="workflow-option-icon">▤</span>
+              <span><b>Analyze a game</b><small>Review every move with Stockfish</small></span>
+            </button>
+            <button className={activeTab === 'next' ? 'workflow-option selected' : 'workflow-option'} onClick={() => setActiveTab('next')}>
+              <span className="workflow-option-icon">↗</span>
+              <span><b>Guess the next move</b><small>Find the strongest continuation</small></span>
+            </button>
+          </div>
+
+          {activeTab === 'review' ? (
+            <section className="import-panel">
+              <div className="import-panel-heading">
+                <div><span className="step-index">01</span><div><b>Import from a chess platform</b><small>Choose a source and enter a public username.</small></div></div>
+                <span className="source-lock">No login required</span>
+              </div>
+              <div className="platform-row">
+                <button className={platform === 'chesscom' ? 'platform-choice chosen' : 'platform-choice'} onClick={() => setPlatform('chesscom')}>
+                  <span className="platform-mark chesscom-mark">C</span><span><b>Chess.com</b><small>Public player profile</small></span>
+                </button>
                 <button className={platform === 'lichess' ? 'platform-choice chosen' : 'platform-choice'} onClick={() => setPlatform('lichess')}>
                   <span className="platform-mark lichess-mark">L</span><span><b>Lichess</b><small>Public player profile</small></span>
                 </button>
-                <div className="platform-hint">Other chess sites? Import their PGN file below.</div>
               </div>
-              <div className="account-import-row">
-                <label className="field-label" htmlFor="player-username">{platform === 'chesscom' ? 'Chess.com username' : 'Lichess username'}</label>
-                <div className="account-input-group">
-                  <input
-                    id="player-username"
-                    value={username}
-                    onChange={(event) => setUsername(event.target.value)}
-                    onKeyDown={(event) => { if (event.key === 'Enter') importAccountGames(); }}
-                    placeholder="Enter username"
-                    autoComplete="off"
-                  />
-                  <select aria-label="Number of recent games" value={gameLimit} onChange={(event) => setGameLimit(event.target.value)}>
-                    <option value="10">Last 10</option>
-                    <option value="20">Last 20</option>
-                    <option value="50">Last 50</option>
-                  </select>
-                  <button className="primary-button" onClick={importAccountGames} disabled={accountLoading || !username.trim()}>
-                    {accountLoading ? <><span className="button-spinner"></span> Loading</> : 'Load games'}
-                  </button>
-                </div>
-                {importMessage && <div className="import-message" role="status">{importMessage}</div>}
+              <label className="field-label" htmlFor="player-username">{platform === 'chesscom' ? 'Chess.com username' : 'Lichess username'}</label>
+              <div className="account-input-group">
+                <input
+                  id="player-username"
+                  value={username}
+                  onChange={(event) => setUsername(event.target.value)}
+                  onKeyDown={(event) => { if (event.key === 'Enter') importAccountGames(); }}
+                  placeholder="Enter username"
+                  autoComplete="off"
+                />
+                <select aria-label="Number of recent games" value={gameLimit} onChange={(event) => setGameLimit(event.target.value)}>
+                  <option value="10">Last 10</option>
+                  <option value="20">Last 20</option>
+                  <option value="50">Last 50</option>
+                </select>
+                <button className="primary-button" onClick={importAccountGames} disabled={accountLoading || !username.trim()}>
+                  {accountLoading ? <><span className="button-spinner"></span> Loading</> : 'Load games'}
+                </button>
               </div>
+              {importMessage && <div className={'import-message ' + (/could not|not found|invalid|error|enter a username/i.test(importMessage) ? 'is-error' : '')} role={/could not|not found|invalid|error|enter a username/i.test(importMessage) ? 'alert' : 'status'}>{importMessage}</div>}
 
               {accountGames.length > 0 && (
                 <div className="account-games">
@@ -848,182 +873,23 @@ function App() {
               )}
 
               <div className="import-divider"><span>OR IMPORT A PGN FILE</span></div>
-              <div
-                className="pgn-dropzone"
-                onDragOver={(event) => event.preventDefault()}
-                onDrop={(event) => handlePgnDrop(event, 'review')}
-              >
+              <div className="pgn-dropzone" onDragOver={(event) => event.preventDefault()} onDrop={(event) => handlePgnDrop(event, 'review')}>
                 <div className="drop-icon">⇧</div>
-                <div className="drop-content"><b>Drop a PGN file here</b><span>or paste your game notation in the box below</span></div>
+                <div className="drop-content"><b>Drop a PGN file here</b><span>or paste your game notation below</span></div>
                 <button className="subtle-button" onClick={() => reviewFileRef.current?.click()}>Browse PGN</button>
                 <input ref={reviewFileRef} type="file" accept=".pgn,.txt,text/plain,application/x-chess-pgn" hidden onChange={(event) => onPgnFile(event, 'review')} />
               </div>
-              <textarea
-                className="pgn-textarea"
-                value={reviewPgnText}
-                onChange={(event) => setReviewPgnText(event.target.value)}
-                placeholder={'[Event "Casual Game"]\n[White "Player 1"]\n[Black "Player 2"]\n\n1. e4 e5 2. Nf3 Nc6 ...'}
-                rows={4}
-              ></textarea>
+              <textarea className="pgn-textarea" value={reviewPgnText} onChange={(event) => setReviewPgnText(event.target.value)} placeholder={'[Event "Casual Game"]\n[White "Player 1"]\n[Black "Player 2"]\n\n1. e4 e5 2. Nf3 Nc6 ...'} rows={4}></textarea>
               <div className="pgn-actions">
-                <span>PGN works with Chess.com, Lichess and other chess platforms.</span>
-                <button className="outline-button" onClick={() => loadPgnText(reviewPgnText, 'review')}>Load PGN</button>
+                <span>Works with Chess.com, Lichess and other PGN exports.</span>
+                <button className="outline-button" onClick={() => loadPgnText(reviewPgnText, 'review')}>Load PGN <span>→</span></button>
               </div>
             </section>
-
-            {moveHistory.length > 0 && (
-              <section className="analysis-layout">
-                <div className="analysis-main">
-                  {renderBoard(false)}
-                  <section className="review-card">
-                    <div className="section-heading">
-                      <div><div className="eyebrow">STEP 02 · ENGINE REVIEW</div><h2>Move-by-move analysis</h2></div>
-                      <span className="progress-label">{reviewProgress.done}/{reviewProgress.total || moveHistory.length} moves</span>
-                    </div>
-                    <div className="review-toolbar">
-                      <div className="depth-picker">
-                        <label htmlFor="review-depth">Engine depth</label>
-                        <select id="review-depth" value={depth} onChange={(event) => setDepth(Number(event.target.value))} disabled={reviewRunning}>
-                          <option value="10">10 · Faster</option>
-                          <option value="12">12 · Balanced</option>
-                          <option value="14">14 · Deeper</option>
-                        </select>
-                      </div>
-                      {reviewRunning
-                        ? <button className="stop-button" onClick={stopAnalysis}>Stop analysis</button>
-                        : <button className="primary-button" onClick={runGameAnalysis}>✦ Analyze all moves</button>}
-                    </div>
-                    {reviewRunning && (
-                      <div className="review-progress">
-                        <div className="progress-track"><span style={{ width:(reviewProgress.total ? (reviewProgress.done / reviewProgress.total) * 100 : 0) + '%' }}></span></div>
-                        <span>Evaluating move {Math.min(reviewProgress.done + 1, reviewProgress.total)} of {reviewProgress.total}. You can stop at any time.</span>
-                      </div>
-                    )}
-                    {reviewRows.length > 0 ? (
-                      <>
-                        <div className="accuracy-strip">
-                          <div className="accuracy-player">
-                            <span className="player-token white-token"></span>
-                            <span><small>WHITE ACCURACY</small><b>{whiteAccuracy == null ? '—' : whiteAccuracy + '%'}</b></span>
-                          </div>
-                          <div className="accuracy-player">
-                            <span className="player-token black-token"></span>
-                            <span><small>BLACK ACCURACY</small><b>{blackAccuracy == null ? '—' : blackAccuracy + '%'}</b></span>
-                          </div>
-                          <div className="accuracy-player error-summary">
-                            <span><small>ERRORS FOUND</small><b>{errorCount}</b></span>
-                          </div>
-                        </div>
-                        <section className="eval-graph-card" aria-label="Game evaluation graph">
-                          <div className="eval-graph-heading"><b>Game evaluation</b><span>Estimated White win probability by move</span></div>
-                          <svg className="eval-graph" viewBox="0 0 600 140" role="img" aria-label="Evaluation graph from White disadvantage to White advantage">
-                            <line x1="12" y1="16" x2="588" y2="16" className="eval-grid-line" />
-                            <line x1="12" y1="70" x2="588" y2="70" className="eval-grid-line middle" />
-                            <line x1="12" y1="124" x2="588" y2="124" className="eval-grid-line" />
-                            {evalGraphPoints.length > 1 && <polyline points={evalGraphPolyline} className="eval-graph-line" />}
-                            {evalGraphPoints.map((point, index) => <circle key={index} cx={point.x} cy={point.y} r="3.5" className="eval-graph-point" />)}
-                          </svg>
-                          <div className="eval-graph-axis"><span>Black advantage</span><span>Equal</span><span>White advantage</span></div>
-                        </section>
-                        <div className="quality-legend">
-                          {Object.entries(QUALITY).map(([label, info]) => <span key={label} className={'quality-legend-item ' + info.tone}><i>{info.icon}</i>{label}</span>)}
-                        </div>
-                        <div className="review-move-list">
-                          {reviewRows.map((row) => {
-                            const info = QUALITY[row.quality] || QUALITY.Good;
-                            return (
-                              <button key={row.index} className={reviewFocusIndex === row.index ? 'review-move active' : 'review-move'} onClick={() => { setReviewFocusIndex(row.index); goToPly(row.index); }}>
-                                <span className="review-move-number">{Math.floor(row.index / 2) + 1}{row.color === 'w' ? '.' : '…'}</span>
-                                <span className={'quality-icon ' + info.tone}>{info.icon}</span>
-                                <span className="review-move-san">{row.san}</span>
-                                <span className="review-move-quality">{row.quality}</span>
-                                <span className="review-move-loss">{row.loss == null ? Math.round(row.lossProbability * 100) + '% WP' : row.loss + ' cp'}</span>
-                              </button>
-                            );
-                          })}
-                        </div>
-                        <p className="review-footnote">Accuracy and move labels are Cheslyt estimates from Stockfish at the selected depth. They may differ from Chess.com or Lichess ratings.</p>
-                      </>
-                    ) : (
-                      <div className="review-empty">
-                        <span className="empty-symbol">⌁</span>
-                        <b>{reviewRunning ? 'Review in progress' : 'Your move report will appear here'}</b>
-                        <p>Stockfish checks each move, compares it with the strongest continuation and estimates the evaluation loss.</p>
-                      </div>
-                    )}
-                  </section>
-                </div>
-
-                <aside className="insight-card">
-                  <div className="eyebrow">GAME INSIGHTS</div>
-                  <h2>{focusedReviewRow ? 'Move ' + formatMoveNumber(focusedReviewRow.index, focusedReviewRow.color) : 'Ready to review'}</h2>
-                  {focusedReviewRow ? (
-                    <>
-                      <div className="next-mistake-control">
-                        <span>{nextMistake ? 'Next issue in the game' : 'No further mistakes found'}</span>
-                        <button
-                          className="next-mistake-button"
-                          disabled={!nextMistake}
-                          onClick={() => {
-                            setReviewFocusIndex(nextMistake.index);
-                            goToPly(nextMistake.index);
-                          }}
-                        >
-                          {nextMistake ? 'Next mistake · ' + formatMoveNumber(nextMistake.index, nextMistake.color) + ' ' + nextMistake.san : 'You’re up to date'}
-                          {nextMistake && <span>→</span>}
-                        </button>
-                      </div>
-                      <div className="eval-widget">
-                        <div className="eval-widget-heading"><span>POSITION EVALUATION</span><b>{focusedEvaluation}</b></div>
-                        <div className="eval-bar" role="img" aria-label={'White win probability ' + Math.round(focusedWhiteWinPercent) + ' percent'}>
-                          <span className="eval-bar-white" style={{ width:focusedWhiteWinPercent + '%' }}></span>
-                        </div>
-                        <div className="eval-bar-labels"><span>Black</span><span>White</span></div>
-                      </div>
-                      <div className={'focus-quality ' + (QUALITY[focusedReviewRow.quality]?.tone || 'good')}>
-                        <span>{QUALITY[focusedReviewRow.quality]?.icon || '●'}</span>
-                        <div><b>{focusedReviewRow.quality}</b><small>{QUALITY[focusedReviewRow.quality]?.note}</small></div>
-                      </div>
-                      <div className="focus-move-pair">
-                        <div><small>PLAYED MOVE</small><strong>{focusedReviewRow.san}</strong></div>
-                        <div><small>BEST CONTINUATION</small><strong>{focusedReviewRow.bestSan}</strong></div>
-                      </div>
-                      <div className="loss-panel"><span>Estimated move loss</span><b>{focusedReviewRow.loss == null ? Math.round(focusedReviewRow.lossProbability * 100) + '%' : focusedReviewRow.loss + ' cp'} <small>{focusedReviewRow.loss == null ? 'win probability' : 'centipawns'}</small></b></div>
-                      <button className="outline-button full-width" onClick={() => goToPly(focusedReviewRow.index)}>View position before this move</button>
-                      {focusedReviewRow.candidateLines?.length > 0 && (
-                        <div className="top-lines">
-                          <div className="top-lines-heading"><b>Top 3 engine lines</b><span>Depth {focusedReviewRow.depth}</span></div>
-                          {focusedReviewRow.candidateLines.slice(0, 3).map((line, index) => (
-                            <div className="top-line" key={index}>
-                              <span className="top-line-rank">{index + 1}</span>
-                              <span className="top-line-moves">{uciToSanLine(focusedReviewRow.fenBefore, line.pv || []).slice(0, 8).join(' ') || 'Line unavailable'}</span>
-                              <b className="top-line-score">{formatEngineScore(line.score, focusedReviewRow.color)}</b>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </>
-                  ) : (
-                    <div className="insight-empty">
-                      <span className="insight-graphic">♟</span>
-                      <b>See what shaped the game</b>
-                      <p>Run the analysis to reveal each move’s grade, the stronger alternative and the moments where the evaluation changed.</p>
-                    </div>
-                  )}
-                  <div className="insight-footer">
-                    <span className={'engine-light ' + engineState}></span>
-                    <div><b>{engineLabel}</b><small>{engineError || notice}</small></div>
-                  </div>
-                </aside>
-              </section>
-            )}
-          </>
-        ) : (
-          <section className="next-workflow">
-            <div className="next-import-card">
-              <div className="section-heading">
-                <div><div className="eyebrow">STEP 01 · LOAD A POSITION</div><h2>Bring in a PGN</h2></div>
-                <span className="privacy-note"><span>●</span> No login required</span>
+          ) : (
+            <section className="import-panel next-import-card">
+              <div className="import-panel-heading">
+                <div><span className="step-index">01</span><div><b>Load a game or position</b><small>Paste a PGN collection, upload a file, or use FEN.</small></div></div>
+                <span className="source-lock">No account needed</span>
               </div>
               <div className="pgn-dropzone next-dropzone" onDragOver={(event) => event.preventDefault()} onDrop={(event) => handlePgnDrop(event, 'next')}>
                 <div className="drop-icon">⇧</div>
@@ -1031,67 +897,282 @@ function App() {
                 <button className="subtle-button" onClick={() => nextFileRef.current?.click()}>Browse PGN</button>
                 <input ref={nextFileRef} type="file" accept=".pgn,.txt,text/plain,application/x-chess-pgn" hidden onChange={(event) => onPgnFile(event, 'next')} />
               </div>
-              <textarea className="pgn-textarea" value={nextPgnText} onChange={(event) => setNextPgnText(event.target.value)} placeholder={'[Event "Your game"]\n[White "White"]\n[Black "Black"]\n\n1. e4 e5 2. Nf3 Nc6 ...'} rows={4}></textarea>
-              <div className="pgn-actions"><span>Load a game to choose any move position from its notation.</span><button className="outline-button" onClick={() => loadPgnText(nextPgnText, 'next')}>Load PGN</button></div>
+              <textarea className="pgn-textarea" value={nextPgnText} onChange={(event) => setNextPgnText(event.target.value)} placeholder={'[Event "Your game"]\n[White "White"]\n[Black "Black"]\n\n1. e4 e5 2. Nf3 Nc6 ...'} rows={5}></textarea>
+              <div className="pgn-actions"><span>Move through the game to choose a position.</span><button className="outline-button" onClick={() => loadPgnText(nextPgnText, 'next')}>Load PGN <span>→</span></button></div>
               <div className="fen-import-row">
                 <label htmlFor="fen-input">Or load a single FEN position</label>
                 <div><input id="fen-input" value={fenInput} onChange={(event) => setFenInput(event.target.value)} placeholder="Paste a FEN string…" /><button className="outline-button" onClick={loadFenPosition} disabled={!fenInput.trim()}>Load FEN</button></div>
               </div>
-            </div>
+            </section>
+          )}
 
-            {hasLoadedPosition ? (
-              <div className="next-layout">
-                <div className="next-board-column">
-                  {renderBoard(true)}
-                  <div className="turn-callout">
-                    <span className="turn-disc large"></span>
-                    <div><small>TO MOVE NOW</small><b>{currentTurn === 'w' ? 'White to move' : 'Black to move'}</b><p>Choose a different position from the move list if you want to calculate another turn.</p></div>
+          <div className="import-bottom-note">
+            <span className="privacy-dot"></span>
+            <span>Stockfish runs locally in your browser. Cheslyt never asks for your chess account password.</span>
+          </div>
+        </main>
+      ) : (
+        <main className="report-screen" id="top">
+          <div className="report-heading">
+            <div className="report-title-block">
+              <div className="eyebrow">GAME REPORT</div>
+              <h1>{loadedName === 'No game loaded' ? 'Your next game' : loadedName}</h1>
+              <div className="report-subtitle">
+                {hasLoadedPosition
+                  ? (loadedGameMeta?.source || 'Imported game') + ' · ' + moveHistory.length + ' half-moves'
+                  : 'Import a game to unlock move quality, accuracy and turning points.'}
+              </div>
+            </div>
+            <div className="report-heading-actions">
+              <button className={activeTab === 'next' ? 'mode-chip selected' : 'mode-chip'} onClick={() => changeTab(activeTab === 'next' ? 'review' : 'next')}>
+                {activeTab === 'next' ? '↗ Next move mode' : '↗ Guess the next move'}
+              </button>
+              <button className="subtle-button" onClick={() => openImport(activeTab)}>Import game</button>
+            </div>
+          </div>
+
+          {engineError && <div className="error-banner" role="alert"><span>!</span><div><b>Stockfish stopped unexpectedly</b><small>{engineError}</small></div><button className="outline-button" onClick={retryEngine}>Retry engine</button></div>}
+
+          <div className="report-workspace">
+            <section className="report-board-column" aria-label="Game board and move navigation">
+              <div className="board-stage">
+                <div className="board-evaluation-rail" aria-label={currentPositionScore ? 'Position evaluation ' + boardScoreLabel : 'Position evaluation unavailable'}>
+                  <span className="board-eval-score">{boardScoreLabel}</span>
+                  <div className="eval-vertical-track">
+                    <div className="eval-vertical-dark"></div>
+                    <div className="eval-vertical-white" style={{ height:(boardWhiteProbability == null ? 50 : boardWhiteProbability) + '%' }}></div>
                   </div>
+                  <span className="board-eval-caption">EVAL</span>
                 </div>
-                <aside className="next-engine-card">
-                  <div className="eyebrow">STEP 02 · FIND THE STRONGEST MOVE</div>
-                  <h2>Calculate next best move</h2>
-                  <div className="next-depth-setting">
-                    <label htmlFor="next-depth">Engine depth</label>
-                    <select id="next-depth" value={depth} onChange={(event) => setDepth(Number(event.target.value))} disabled={engineState === 'loading' || engineState === 'thinking'}>
-                      <option value="10">10 · Faster</option>
-                      <option value="12">12 · Balanced</option>
-                      <option value="14">14 · Deeper</option>
-                    </select>
+                {renderBoard(activeTab === 'next')}
+              </div>
+
+              <div className="board-navigation">
+                <div className="navigation-buttons">
+                  <button onClick={() => goToPly(0)} disabled={ply === 0} aria-label="First position" title="First position">⏮</button>
+                  <button onClick={() => goToPly(ply - 1)} disabled={ply === 0} aria-label="Previous move" title="Previous move">‹</button>
+                  <span className="navigation-count">{ply}<i>/</i>{moveHistory.length}</span>
+                  <button onClick={() => goToPly(ply + 1)} disabled={ply === moveHistory.length} aria-label="Next move" title="Next move">›</button>
+                  <button onClick={() => goToPly(moveHistory.length)} disabled={ply === moveHistory.length} aria-label="Final position" title="Final position">⏭</button>
+                </div>
+                <div className="board-navigation-tools">
+                  <span className="keyboard-hint">← → navigate</span>
+                  <button className="subtle-button" onClick={() => setOrientation((value) => value === 'w' ? 'b' : 'w')}>⇅ Flip</button>
+                </div>
+              </div>
+
+              <div className="move-strip-wrap">
+                <div className="move-strip-heading"><span>MOVE TIMELINE</span><span>{moveHistory.length ? moveHistory.length + ' plies' : 'No moves loaded'}</span></div>
+                <div className="move-strip" role="list" aria-label="Game move list">
+                  {moveRailEntries.length ? moveRailEntries.map((entry) => {
+                    const info = entry.row ? QUALITY[entry.row.quality] : null;
+                    return (
+                      <button
+                        key={entry.index}
+                        role="listitem"
+                        className={'move-chip ' + (ply === entry.index ? 'active' : '') + (entry.color === 'b' ? ' black-move' : '')}
+                        onClick={() => { if (entry.row) setReviewFocusIndex(entry.index); goToPly(entry.index); }}
+                        aria-label={'Move ' + formatMoveNumber(entry.index, entry.color) + ' ' + entry.san + (info ? ', ' + displayQuality(entry.row.quality) : '')}
+                      >
+                        <span className="move-chip-number">{formatMoveNumber(entry.index, entry.color)}</span>
+                        <span className={'move-chip-quality ' + (info ? info.tone : 'ungraded')}>{info?.icon || '·'}</span>
+                        <span className="move-chip-san">{entry.san}</span>
+                      </button>
+                    );
+                  }) : <div className="move-strip-empty">Load a PGN to see every move here.</div>}
+                </div>
+              </div>
+            </section>
+
+            <aside className="report-panel" aria-label="Game report details">
+              <div className="report-panel-scroll">
+                <section className="coach-card">
+                  <div className="coach-mark"><ChessPiece color="w" type="r" /></div>
+                  <div className="coach-content">
+                    <div className="panel-kicker">CHESLYT COACH</div>
+                    <p>{activeTab === 'next'
+                      ? (suggestionUci ? 'Stockfish recommends ' + (suggestedSan || suggestionUci) + '. Follow the highlighted line or play the move to continue.' : (hasLoadedPosition ? 'The board is ready. Ask Stockfish to calculate the strongest move for the side to move.' : 'Load a PGN or FEN position to begin a move calculation.'))
+                      : coachSummary}</p>
+                    {reviewRunning && (
+                      <div className="coach-progress">
+                        <div className="coach-progress-top"><span>ENGINE REVIEW</span><b>{reviewProgress.done}/{reviewProgress.total}</b></div>
+                        <div className="progress-track"><span style={{ width:(reviewProgress.total ? reviewProgress.done / reviewProgress.total * 100 : 0) + '%' }}></span></div>
+                      </div>
+                    )}
+                    {engineError && <div className="coach-error">{engineError}</div>}
                   </div>
-                  <p>Stockfish will examine the current position and draw an arrow from the piece’s starting square to the recommended destination.</p>
-                  <button className="primary-button calculate-button" onClick={runNextMove} disabled={game.isGameOver() || engineState === 'loading' || engineState === 'thinking'}>
-                    {engineState === 'loading' || engineState === 'thinking' ? 'Calculating…' : '✦ Calculate next best move'}
+                </section>
+
+                {reviewRows.length > 0 && (
+                  <section className="evaluation-section">
+                    <div className="panel-section-heading"><b>GAME EVALUATION</b><span>White's win probability estimate</span></div>
+                    <div className="evaluation-graph-wrap">
+                      <svg className="evaluation-graph" viewBox="0 0 600 150" role="img" aria-label="Evaluation graph. Select a dot to jump to that move.">
+                        <line x1="12" y1="18" x2="588" y2="18" className="graph-grid-line"></line>
+                        <line x1="12" y1="75" x2="588" y2="75" className="graph-grid-line center"></line>
+                        <line x1="12" y1="132" x2="588" y2="132" className="graph-grid-line"></line>
+                        {phaseMarkers.map((marker) => (
+                          <g key={marker.index}>
+                            <line x1={marker.x} y1="10" x2={marker.x} y2="136" className="graph-phase-line"></line>
+                            <text x={Math.min(540, marker.x + 5)} y="12" className="graph-phase-label">{marker.phase.toUpperCase()}</text>
+                          </g>
+                        ))}
+                        {evalGraphPoints.length > 1 && <polyline points={evalGraphPolyline} className="evaluation-graph-line"></polyline>}
+                        {evalGraphPoints.map((point) => (
+                          <circle
+                            key={point.index}
+                            cx={point.x}
+                            cy={point.y}
+                            r="5.5"
+                            className={'evaluation-point ' + (['Inaccuracy','Mistake','Blunder'].includes(point.quality) ? (point.quality || '').toLowerCase() : 'normal') + (reviewFocusIndex === point.index ? ' selected' : '')}
+                            role="button"
+                            tabIndex="0"
+                            aria-label={'Jump to move ' + formatMoveNumber(point.index, reviewRows[point.index]?.color) + ' ' + reviewRows[point.index]?.san}
+                            onClick={() => { setReviewFocusIndex(point.index); goToPly(point.index); }}
+                            onKeyDown={(event) => {
+                              if (event.key === 'Enter' || event.key === ' ') {
+                                event.preventDefault();
+                                setReviewFocusIndex(point.index);
+                                goToPly(point.index);
+                              }
+                            }}
+                          ></circle>
+                        ))}
+                      </svg>
+                    </div>
+                    <div className="graph-axis-labels"><span>Black advantage</span><span>Equal</span><span>White advantage</span></div>
+                    <div className="phase-legend">{['Opening','Middlegame','Endgame'].map((phase) => <span key={phase} className={phaseMarkers.some((marker) => marker.phase === phase) ? 'phase-present' : 'phase-muted'}>{phase}</span>)}</div>
+                  </section>
+                )}
+
+                <section className="players-card">
+                  <div className="panel-section-heading"><b>PLAYERS</b><span>{reviewRows.length ? (reviewRunning ? 'Partial analysis' : 'Analysis complete') : 'Accuracy appears after review'}</span></div>
+                  <div className="players-grid">
+                    <div className="player-stat white-player">
+                      <div className="player-name-row"><span className="player-disc white-disc"></span><span className="player-name">{whiteName}</span>{loadedGameMeta?.youColor === 'w' && <span className="you-tag">YOU</span>}</div>
+                      {whiteRating && <div className="player-rating">Rating {whiteRating}</div>}
+                      <div className="player-accuracy">{whiteAccuracy == null ? '—' : whiteAccuracy.toFixed(1)}</div>
+                      <div className="accuracy-caption">ACCURACY</div>
+                    </div>
+                    <div className="player-stat black-player">
+                      <div className="player-name-row"><span className="player-disc black-disc"></span><span className="player-name">{blackName}</span>{loadedGameMeta?.youColor === 'b' && <span className="you-tag">YOU</span>}</div>
+                      {blackRating && <div className="player-rating">Rating {blackRating}</div>}
+                      <div className="player-accuracy">{blackAccuracy == null ? '—' : blackAccuracy.toFixed(1)}</div>
+                      <div className="accuracy-caption">ACCURACY</div>
+                    </div>
+                  </div>
+                </section>
+
+                <section className="quality-table-card">
+                  <div className="panel-section-heading"><b>MOVE QUALITY</b><span>{reviewRows.length ? reviewRows.length + ' moves graded' : 'No engine grades yet'}</span></div>
+                  <table className="quality-table">
+                    <thead><tr><th>Classification</th><th>{whiteName}</th><th>{blackName}</th></tr></thead>
+                    <tbody>
+                      {[
+                        ['Brilliant','Brilliant'],['Great','Excellent'],['Best','Best'],['Good','Good'],
+                        ['Inaccuracy','Inaccuracy'],['Mistake','Mistake'],['Blunder','Blunder'],
+                      ].map(([label, key]) => (
+                        <tr key={key}>
+                          <td><span className={'table-quality-icon ' + (QUALITY[key]?.tone || '')}>{QUALITY[key]?.icon || '·'}</span>{label}</td>
+                          <td>{reviewRows.length ? countQuality('w', key) : '—'}</td>
+                          <td>{reviewRows.length ? countQuality('b', key) : '—'}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </section>
+
+                {focusedReviewRow && (
+                  <section className="move-insight-card">
+                    <div className="move-insight-heading">
+                      <span className={'quality-icon ' + (QUALITY[focusedReviewRow.quality]?.tone || '')}>{QUALITY[focusedReviewRow.quality]?.icon || '·'}</span>
+                      <div><span>SELECTED MOVE</span><b>{formatMoveNumber(focusedReviewRow.index, focusedReviewRow.color)} {focusedReviewRow.san} · {displayQuality(focusedReviewRow.quality)}</b></div>
+                    </div>
+                    <div className="move-insight-lines">
+                      <div><small>PLAYED</small><b>{focusedReviewRow.san}</b></div>
+                      <div><small>BEST LINE</small><b>{focusedReviewRow.bestSan}</b></div>
+                    </div>
+                    {focusedReviewRow.candidateLines?.length > 0 && (
+                      <div className="candidate-lines">
+                        {focusedReviewRow.candidateLines.slice(0, 3).map((line, index) => (
+                          <div className="candidate-line" key={index}>
+                            <span>{index + 1}</span>
+                            <b>{uciToSanLine(focusedReviewRow.fenBefore, line.pv || []).slice(0, 8).join(' ') || 'Line unavailable'}</b>
+                            <strong>{formatEngineScore(line.score, focusedReviewRow.color)}</strong>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </section>
+                )}
+
+                {activeTab === 'next' && (
+                  <section className="next-analysis-card">
+                    <div className="panel-section-heading"><b>NEXT MOVE FINDER</b><span>{currentTurn === 'w' ? 'White to move' : 'Black to move'}</span></div>
+                    <div className="next-depth-control">
+                      <label htmlFor="next-depth">Engine depth</label>
+                      <select id="next-depth" value={depth} onChange={(event) => setDepth(Number(event.target.value))} disabled={engineState === 'loading' || engineState === 'thinking'}>
+                        <option value="10">10 · Faster</option>
+                        <option value="12">12 · Balanced</option>
+                        <option value="14">14 · Deeper</option>
+                      </select>
+                    </div>
+                    <button className="primary-button calculate-button" onClick={runNextMove} disabled={!hasLoadedPosition || game.isGameOver() || engineState === 'loading' || engineState === 'thinking'}>
+                      {engineState === 'loading' || engineState === 'thinking' ? 'Calculating…' : 'Calculate next best move'}
+                    </button>
+                    {engineState === 'thinking' && <button className="stop-button full-width" onClick={stopAnalysis}>Stop calculation</button>}
+                    {engineState === 'error' && <button className="outline-button full-width" onClick={retryEngine}>Retry Stockfish</button>}
+                    {suggestionUci && (
+                      <div className="next-result">
+                        <div className="next-result-kicker">STOCKFISH RECOMMENDATION</div>
+                        <div className="next-result-san">{suggestedSan || 'Best move'}</div>
+                        <div className="next-result-coordinate">{suggestionUci.slice(0, 2)} → {suggestionUci.slice(2, 4)}{suggestionUci[4] ? ' = ' + suggestionUci[4].toUpperCase() : ''}</div>
+                        {currentSuggestion?.lines?.slice(0, 3).map((line, index) => (
+                          <div className="next-candidate" key={index}><span>{index + 1}</span><b>{uciToSanLine(currentFen, line.pv || []).slice(0, 7).join(' ')}</b><strong>{formatEngineScore(line.score, currentTurn)}</strong></div>
+                        ))}
+                        <button className="primary-button play-move-button" onClick={playSuggestedMove}>Play this move</button>
+                      </div>
+                    )}
+                  </section>
+                )}
+
+                {!hasLoadedPosition && (
+                  <div className="report-empty-state">
+                    <div className="empty-state-mark">♞</div>
+                    <b>Your report starts with a game.</b>
+                    <p>Import a Chess.com or Lichess username, or upload a PGN to get real engine analysis.</p>
+                    <button className="outline-button" onClick={() => openImport('review')}>Import a game</button>
+                  </div>
+                )}
+                {hasLoadedPosition && !reviewRows.length && activeTab === 'review' && (
+                  <div className="report-empty-state compact">
+                    <b>Analysis has not started.</b>
+                    <p>No accuracy or move grades are shown until Stockfish has evaluated the positions.</p>
+                  </div>
+                )}
+              </div>
+
+              <div className="report-actions">
+                <button
+                  className="primary-button report-start-button"
+                  onClick={reviewRunning ? stopAnalysis : runGameAnalysis}
+                  disabled={!hasLoadedPosition || !moveHistory.length || (engineState === 'loading' && !reviewRunning && activeTab === 'next')}
+                >
+                  {reviewRunning ? 'Stop review' : reviewRows.length ? 'Restart review' : 'Start review'}
+                </button>
+                <button className="report-action-link" onClick={() => { if (reviewRunning || engineState === 'thinking') stopCurrentTask(); setActiveTab('review'); goToPly(0); setPageTab('report'); setNotice('Reviewing without engine. Use the move timeline or arrow keys to navigate.'); }}>
+                  Review without engine first
+                </button>
+                {blunderCount > 0 && nextBlunder && (
+                  <button className="report-action-link blunder-link" onClick={() => { setActiveTab('review'); setReviewFocusIndex(nextBlunder.index); goToPly(nextBlunder.index); }}>
+                    Practise your blunders <span>→</span>
                   </button>
-                  {engineState === 'thinking' && <button className="stop-button" onClick={stopAnalysis}>Stop calculation</button>}
-                  {engineState === 'error' && <button className="outline-button full-width" onClick={retryEngine}>Retry Stockfish</button>}
-                  {suggestionUci ? (
-                    <div className="next-result">
-                      <div className="next-result-kicker"><span className="result-pulse"></span> STOCKFISH RECOMMENDATION</div>
-                      <div className="next-result-san">{suggestedSan || 'Best move'}</div>
-                      <div className="next-result-coordinate">{suggestionUci.slice(0, 2)} → {suggestionUci.slice(2, 4)}{suggestionUci[4] ? ' = ' + suggestionUci[4].toUpperCase() : ''}</div>
-                      <p>Follow the highlighted arrow on the board, or play this move directly.</p>
-                      <button className="primary-button play-move-button" onClick={playSuggestedMove}>Play this move <span>→</span></button>
-                    </div>
-                  ) : (
-                    <div className="next-empty">
-                      <span className="empty-symbol">↗</span>
-                      <b>Your best move will appear here</b>
-                      <p>Load a PGN, navigate to a position and calculate the next move.</p>
-                    </div>
-                  )}
-                  <div className="engine-depth-note"><span className={'engine-light ' + engineState}></span><span>{engineError || notice}</span></div>
-                </aside>
+                )}
               </div>
-            ) : (
-              <div className="next-welcome">
-                <span className="next-welcome-icon">♞</span>
-                <div><b>Your chessboard will appear here</b><p>After loading a PGN, Cheslyt shows the position, the side to move and the Stockfish move finder.</p></div>
-              </div>
-            )}
-          </section>
-        )}
-      </main>
+            </aside>
+          </div>
+        </main>
+      )}
 
       {promotionRequest && (
         <div className="promotion-backdrop" role="presentation" onClick={() => setPromotionRequest(null)}>
@@ -1108,14 +1189,14 @@ function App() {
         </div>
       )}
       <footer className="site-footer">
-        <a className="brand footer-brand" href="#top"><span className="brand-symbol">♞</span><span>cheslyt</span></a>
-        <span>Independent chess analysis workspace · Stockfish 19</span>
+        <a className="brand footer-brand" href="#top"><span className="brand-symbol"><ChessPiece color="w" type="n" /></span><span className="brand-word">cheslyt<span className="brand-period">.</span></span></a>
+        <span>Independent chess analysis · Stockfish 19</span>
         <a href="/stockfish/Copying.txt" target="_blank" rel="noreferrer">GPL-3.0 licence</a>
         <a href="https://github.com/nmrugg/stockfish.js/tree/v19.0.2" target="_blank" rel="noreferrer">Engine source</a>
-        <span>Not affiliated with Chess.com or Lichess.</span>
       </footer>
     </div>
   );
+
 }
 
 createRoot(document.getElementById('root')).render(<App />);
