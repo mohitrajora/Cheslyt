@@ -356,3 +356,6 @@ main:has(.analysis-layout)>.import-card{order:2}
 .next-workflow:has(.next-layout){display:flex;flex-direction:column}
 .next-workflow:has(.next-layout)>.next-layout{order:0}
 .next-workflow:has(.next-layout)>.next-import-card{order:1}
+
+/* Keep every visible label, hint and metadata string readable, including bold inline text. */
+.app-shell *{font-size:max(12px,1em)}

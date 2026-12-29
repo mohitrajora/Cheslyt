@@ -12,3 +12,7 @@ Files copied at install time:
 The engine distribution is licensed under GNU GPL version 3. The browser engine is maintained at https://github.com/nmrugg/stockfish.js and its upstream engine is https://github.com/official-stockfish/Stockfish. The full licence text is served at /stockfish/Copying.txt in the deployed site.
 
 Stockfish is provided without warranty. See the included Copying.txt for the full licence and redistribution terms.
+
+## Original chess-piece artwork
+
+The vector chess-piece silhouettes in src/ChessPiece.jsx are original Cheslyt artwork dedicated to the public domain under CC0 1.0 Universal. See public/pieces/LICENSE.txt.

@@ -28,7 +28,7 @@ Cheslyt is an independent project and is not affiliated with, endorsed by, or sp
 Requires Node.js 22.12 or newer.
 
 ~~~sh
-npm install
+npm ci
 npm run dev
 ~~~
 
@@ -56,5 +56,7 @@ Stockfish.js 19.0.2 is used under **GNU General Public License v3.0**. The full 
 - Browser engine source: https://github.com/nmrugg/stockfish.js/tree/v19.0.2
 - Upstream engine: https://github.com/official-stockfish/Stockfish
 - Licence: https://www.gnu.org/licenses/gpl-3.0.html
+
+Original inline SVG chess-piece artwork is dedicated to the public domain under CC0 1.0; see public/pieces/LICENSE.txt.
 
 See THIRD_PARTY_NOTICES.md.

@@ -37,13 +37,6 @@ function formatDate(value) {
   return new Intl.DateTimeFormat(undefined, { day:'numeric', month:'short', year:'numeric' }).format(date);
 }
 
-function formatResult(result, white, black) {
-  if (result === '1-0') return white + ' won';
-  if (result === '0-1') return black + ' won';
-  if (result === '1/2-1/2') return 'Draw';
-  return 'Game in progress';
-}
-
 function getMoveUci(move) {
   return move ? move.from + move.to + (move.promotion || '') : '';
 }
@@ -953,6 +946,8 @@ function App() {
       <footer className="site-footer">
         <a className="brand footer-brand" href="#top"><span className="brand-symbol">♞</span><span>cheslyt</span></a>
         <span>Independent chess analysis workspace · Stockfish 19</span>
+        <a href="/stockfish/Copying.txt" target="_blank" rel="noreferrer">GPL-3.0 licence</a>
+        <a href="https://github.com/nmrugg/stockfish.js/tree/v19.0.2" target="_blank" rel="noreferrer">Engine source</a>
         <span>Not affiliated with Chess.com or Lichess.</span>
       </footer>
     </div>
