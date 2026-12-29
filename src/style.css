@@ -370,13 +370,13 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
   .piece-svg{width:88%;height:88%}
   .rank-coordinate,.file-coordinate{left:3px;top:2px;font-size:12px}
   .file-coordinate{left:auto;right:3px;top:auto;bottom:2px}
-  .board-navigation{min-height:40px;padding:0 0 0 1px}
+  .board-navigation{min-height:36px;padding:0 0 0 1px}
   .navigation-buttons{gap:4px}
   .navigation-buttons button{width:31px;height:31px;font-size:16px}
   .navigation-count{min-width:50px;font-size:12px}
   .keyboard-hint{display:none}
   .board-navigation-tools .subtle-button{height:31px;padding:0 9px}
-  .move-strip-wrap{min-height:65px}
+  .move-strip-wrap{min-height:57px}
   .move-strip-heading{font-size:12px}
   .move-strip{min-height:39px}
   .move-chip{min-height:32px;padding:0 8px;gap:6px}

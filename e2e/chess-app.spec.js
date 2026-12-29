@@ -67,6 +67,8 @@ test('board navigation supports left and right arrow keys', async ({ page }) => 
   const pgn = '[Event "Keyboard navigation"]\n[White "White"]\n[Black "Black"]\n[Result "*"]\n\n1. e4 e5 2. Nf3 Nc6';
   await page.locator('.next-import-card .pgn-textarea').fill(pgn);
   await page.getByRole('button', { name:'Load PGN' }).click();
+  await expect(page.locator('.navigation-count')).toHaveText('3/4');
+  await page.keyboard.press('Home');
   await expect(page.locator('.navigation-count')).toHaveText('0/4');
   await page.keyboard.press('ArrowRight');
   await expect(page.locator('.navigation-count')).toHaveText('1/4');
