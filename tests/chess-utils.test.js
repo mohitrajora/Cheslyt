@@ -25,6 +25,7 @@ test('formats engine moves and evaluation from White perspective', () => {
 });
 test('classifies move quality using centipawn-loss bands', () => {
   assert.equal(classifyMove(900,'e2e4','e2e4'),'Best');
+  assert.equal(classifyMove(8,'e2e4','d2d4',true),'Brilliant');
   assert.equal(classifyMove(12,'e2e4','d2d4'),'Excellent');
   assert.equal(classifyMove(50,'e2e4','d2d4'),'Good');
   assert.equal(classifyMove(100,'e2e4','d2d4'),'Inaccuracy');
