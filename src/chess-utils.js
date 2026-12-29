@@ -99,6 +99,14 @@ export function boardMatrixToFen(matrix, turn = 'w') {
 export function classifyMove(lossCp, playedUci, bestUci, brilliant = false) {
   if (brilliant) return 'Brilliant';
   if (playedUci && bestUci && playedUci === bestUci) return 'Best';
+  if (arguments.length >= 5 && Number.isFinite(arguments[4])) {
+    const lossProbability = Math.max(0, Math.min(1, arguments[4]));
+    if (lossProbability < 0.005) return 'Excellent';
+    if (lossProbability < 0.02) return 'Good';
+    if (lossProbability < 0.06) return 'Inaccuracy';
+    if (lossProbability < 0.15) return 'Mistake';
+    return 'Blunder';
+  }
   if (lossCp < 25) return 'Excellent';
   if (lossCp < 60) return 'Good';
   if (lossCp < 120) return 'Inaccuracy';

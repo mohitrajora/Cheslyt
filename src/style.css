@@ -359,3 +359,37 @@ main:has(.analysis-layout)>.import-card{order:2}
 
 /* Keep every visible label, hint and metadata string readable, including bold inline text. */
 .app-shell *{font-size:max(12px,1em)}
+
+/* Evaluation and game-review analysis surfaces. */
+.eval-graph-card{margin:15px 0 7px;padding:13px 14px 9px;border:1px solid #e7ece6;border-radius:10px;background:#fbfcf9}
+.eval-graph-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.eval-graph-heading b{font-size:12px;color:#394f42}
+.eval-graph-heading span{font-size:12px;color:#849087}
+.eval-graph{display:block;width:100%;height:auto;max-height:145px;margin-top:8px;overflow:visible}
+.eval-grid-line{stroke:#e6ece5;stroke-width:1;stroke-dasharray:3 4}
+.eval-grid-line.middle{stroke:#cbd8cd;stroke-dasharray:5 4}
+.eval-graph-line{fill:none;stroke:#27815c;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.eval-graph-point{fill:#fffefa;stroke:#27815c;stroke-width:2}
+.eval-graph-axis{display:flex;justify-content:space-between;color:#89958c;font-size:12px}
+.eval-widget{margin:14px 0;padding:13px;border:1px solid #e7ece6;border-radius:9px;background:#fbfcf9}
+.eval-widget-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:9px}
+.eval-widget-heading span{font-size:12px;letter-spacing:.7px;font-weight:800;color:#859188}
+.eval-widget-heading b{font:800 15px ui-monospace,monospace;color:#354c3f}
+.eval-bar{height:12px;display:flex;overflow:hidden;border-radius:9px;background:#28372f;box-shadow:inset 0 0 0 1px #1c2d2430}
+.eval-bar-white{height:100%;display:block;background:#f5f5e9;transition:width .25s ease}
+.eval-bar-labels{display:flex;justify-content:space-between;color:#88948b;font-size:12px;margin-top:5px}
+.next-mistake-control{display:grid;gap:7px;margin:0 0 12px;padding:11px;border-radius:9px;background:#f6f8f3;border:1px solid #e8ede5}
+.next-mistake-control>span{font-size:12px;color:#77857c}
+.next-mistake-button{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:35px;padding:0 10px;border:1px solid #ead7b2;border-radius:7px;background:#fbf5e8;color:#805e24;font-size:12px;font-weight:800;text-align:left}
+.next-mistake-button:hover:not(:disabled){background:#f7ecd5;border-color:#d9bc82}
+.next-mistake-button:disabled{border-color:#e5eae3;background:#f4f7f2;color:#849087}
+.next-mistake-button span{font-size:16px}
+.top-lines{margin-top:17px;padding-top:14px;border-top:1px solid #edf0eb}
+.top-lines-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.top-lines-heading b{font-size:12px;color:#3c5346}
+.top-lines-heading span{font-size:12px;color:#859188}
+.top-line{display:grid;grid-template-columns:18px minmax(0,1fr) auto;align-items:start;gap:7px;padding:9px 0;border-top:1px solid #f0f2ee}
+.top-line-rank{display:grid;place-items:center;width:17px;height:17px;border-radius:5px;background:#eaf2eb;color:#347552;font-size:12px;font-weight:800}
+.top-line-moves{font:12px/1.6 ui-monospace,monospace;color:#576c5d;overflow-wrap:anywhere}
+.top-line-score{font:800 12px ui-monospace,monospace;color:#475e4e;white-space:nowrap}
+@media(max-width:520px){.eval-graph-heading{align-items:flex-start;flex-direction:column;gap:4px}.eval-graph-axis{font-size:12px}.top-line{grid-template-columns:18px minmax(0,1fr) auto}.top-line-moves{font-size:12px}}

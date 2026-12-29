@@ -117,3 +117,11 @@ test('formats review insights with full move number and correct player suffix', 
   assert.equal(formatMoveNumber(8, 'w'), '5.');
   assert.equal(formatMoveNumber(9, 'b'), '5…');
 });
+
+
+test('classifies mate-scale evaluation swings with win-probability loss', () => {
+  assert.equal(classifyMove(null, 'e2e4', 'd2d4', false, 0.92), 'Blunder');
+  assert.equal(classifyMove(null, 'e2e4', 'd2d4', false, 0.09), 'Mistake');
+  assert.equal(classifyMove(null, 'e2e4', 'd2d4', false, 0.01), 'Good');
+  assert.equal(classifyMove(null, 'e2e4', 'd2d4', false, 0), 'Excellent');
+});

@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { Chess } from 'chess.js';
 import { ChessPiece } from './ChessPiece.jsx';
 import { StockfishEngine } from './engine.js';
-import { START_FEN, createPositionEvaluationCache, formatEngineScore, formatMoveNumber, getPromotionChoices, isCurrentEngineRequest, isNetMaterialSacrifice, makeGameFromHistory, parsePgn, scoreToWhiteCp, uciToSanLine, winProbabilityLoss, classifyMove } from './chess-utils.js';
+import { START_FEN, createPositionEvaluationCache, formatEngineScore, formatMoveNumber, getPromotionChoices, isCurrentEngineRequest, isNetMaterialSacrifice, makeGameFromHistory, parsePgn, scoreToWhiteCp, scoreToWhiteWinProbability, uciToSanLine, winProbabilityLoss, classifyMove } from './chess-utils.js';
 import { describePgn, fetchPlayerGames, splitPgnCollection } from './platform-import.js';
 import './style.css';
 
@@ -102,6 +102,24 @@ function App() {
   const whiteAccuracy = getAccuracy(reviewRows, 'w');
   const blackAccuracy = getAccuracy(reviewRows, 'b');
   const errorCount = reviewRows.filter((row) => ['Inaccuracy','Mistake','Blunder'].includes(row.quality)).length;
+  const nextMistake = reviewRows.find((row) =>
+    row.index > (focusedReviewRow?.index ?? -1) &&
+    ['Inaccuracy','Mistake','Blunder'].includes(row.quality)
+  ) || null;
+  const focusedWhiteWinPercent = focusedReviewRow
+    ? scoreToWhiteWinProbability(focusedReviewRow.beforeScore, focusedReviewRow.color) * 100
+    : 50;
+  const focusedEvaluation = focusedReviewRow
+    ? formatEngineScore(focusedReviewRow.beforeScore, focusedReviewRow.color)
+    : '—';
+  const evalGraphValues = reviewRows.map((row) =>
+    scoreToWhiteWinProbability(row.beforeScore, row.color) * 100
+  );
+  const evalGraphPoints = evalGraphValues.map((value, index) => ({
+    x:evalGraphValues.length <= 1 ? 300 : 16 + (index / (evalGraphValues.length - 1)) * 568,
+    y:124 - (value / 100) * 108,
+  }));
+  const evalGraphPolyline = evalGraphPoints.map((point) => point.x + ',' + point.y).join(' ');
 
   const board = useMemo(() => {
     const cells = [];
@@ -418,7 +436,7 @@ function App() {
         const bestSan = bestUci ? uciToSanLine(beforeFen, [bestUci])[0] || bestUci : 'Unavailable';
         const followingLine = afterResult.lines?.[0]?.pv || [];
         const brilliant = lossProbability <= 0.03 && isNetMaterialSacrifice(beforeFen, playedUci, followingLine);
-        const quality = classifyMove(loss, playedUci, bestUci, brilliant);
+        const quality = classifyMove(loss, playedUci, bestUci, brilliant, lossProbability);
 
         rows.push({
           index,
@@ -794,6 +812,17 @@ function App() {
                             <span><small>ERRORS FOUND</small><b>{errorCount}</b></span>
                           </div>
                         </div>
+                        <section className="eval-graph-card" aria-label="Game evaluation graph">
+                          <div className="eval-graph-heading"><b>Game evaluation</b><span>Estimated White win probability by move</span></div>
+                          <svg className="eval-graph" viewBox="0 0 600 140" role="img" aria-label="Evaluation graph from White disadvantage to White advantage">
+                            <line x1="12" y1="16" x2="588" y2="16" className="eval-grid-line" />
+                            <line x1="12" y1="70" x2="588" y2="70" className="eval-grid-line middle" />
+                            <line x1="12" y1="124" x2="588" y2="124" className="eval-grid-line" />
+                            {evalGraphPoints.length > 1 && <polyline points={evalGraphPolyline} className="eval-graph-line" />}
+                            {evalGraphPoints.map((point, index) => <circle key={index} cx={point.x} cy={point.y} r="3.5" className="eval-graph-point" />)}
+                          </svg>
+                          <div className="eval-graph-axis"><span>Black advantage</span><span>Equal</span><span>White advantage</span></div>
+                        </section>
                         <div className="quality-legend">
                           {Object.entries(QUALITY).map(([label, info]) => <span key={label} className={'quality-legend-item ' + info.tone}><i>{info.icon}</i>{label}</span>)}
                         </div>
@@ -828,6 +857,27 @@ function App() {
                   <h2>{focusedReviewRow ? 'Move ' + formatMoveNumber(focusedReviewRow.index, focusedReviewRow.color) : 'Ready to review'}</h2>
                   {focusedReviewRow ? (
                     <>
+                      <div className="next-mistake-control">
+                        <span>{nextMistake ? 'Next issue in the game' : 'No further mistakes found'}</span>
+                        <button
+                          className="next-mistake-button"
+                          disabled={!nextMistake}
+                          onClick={() => {
+                            setReviewFocusIndex(nextMistake.index);
+                            goToPly(nextMistake.index);
+                          }}
+                        >
+                          {nextMistake ? 'Next mistake · ' + formatMoveNumber(nextMistake.index, nextMistake.color) + ' ' + nextMistake.san : 'You’re up to date'}
+                          {nextMistake && <span>→</span>}
+                        </button>
+                      </div>
+                      <div className="eval-widget">
+                        <div className="eval-widget-heading"><span>POSITION EVALUATION</span><b>{focusedEvaluation}</b></div>
+                        <div className="eval-bar" role="img" aria-label={'White win probability ' + Math.round(focusedWhiteWinPercent) + ' percent'}>
+                          <span className="eval-bar-white" style={{ width:focusedWhiteWinPercent + '%' }}></span>
+                        </div>
+                        <div className="eval-bar-labels"><span>Black</span><span>White</span></div>
+                      </div>
                       <div className={'focus-quality ' + (QUALITY[focusedReviewRow.quality]?.tone || 'good')}>
                         <span>{QUALITY[focusedReviewRow.quality]?.icon || '●'}</span>
                         <div><b>{focusedReviewRow.quality}</b><small>{QUALITY[focusedReviewRow.quality]?.note}</small></div>
@@ -838,6 +888,18 @@ function App() {
                       </div>
                       <div className="loss-panel"><span>Estimated move loss</span><b>{focusedReviewRow.loss == null ? Math.round(focusedReviewRow.lossProbability * 100) + '%' : focusedReviewRow.loss + ' cp'} <small>{focusedReviewRow.loss == null ? 'win probability' : 'centipawns'}</small></b></div>
                       <button className="outline-button full-width" onClick={() => goToPly(focusedReviewRow.index)}>View position before this move</button>
+                      {focusedReviewRow.candidateLines?.length > 0 && (
+                        <div className="top-lines">
+                          <div className="top-lines-heading"><b>Top 3 engine lines</b><span>Depth {focusedReviewRow.depth}</span></div>
+                          {focusedReviewRow.candidateLines.slice(0, 3).map((line, index) => (
+                            <div className="top-line" key={index}>
+                              <span className="top-line-rank">{index + 1}</span>
+                              <span className="top-line-moves">{uciToSanLine(focusedReviewRow.fenBefore, line.pv || []).slice(0, 8).join(' ') || 'Line unavailable'}</span>
+                              <b className="top-line-score">{formatEngineScore(line.score, focusedReviewRow.color)}</b>
+                            </div>
+                          ))}
+                        </div>
+                      )}
                     </>
                   ) : (
                     <div className="insight-empty">
