@@ -2,8 +2,11 @@
   "name": "cheslyt",
   "description": "Free browser-based chess analysis and game review with Stockfish",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.2.1",
   "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "prebuild": "node scripts/check-stockfish-assets.mjs",
@@ -19,7 +22,6 @@
     "stockfish": "19.0.2"
   },
   "devDependencies": {
-    "@vitejs/plugin-react": "^4.3.4",
-    "vite": "^5.4.14"
+    "vite": "8.4.6"
   }
 }
