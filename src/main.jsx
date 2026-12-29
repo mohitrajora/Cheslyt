@@ -98,6 +98,17 @@ function App() {
   },[game,orientation,isEditing,editMatrix]);
 
   const clearSelection = () => {setSelected(null);setTargets([]);};
+  const switchMode = (nextMode) => {
+    if (nextMode===mode) return;
+    if (reviewRunning) cancelReviewRef.current=true;
+    engine.stop();
+    setEngineState((state)=>state==='loading'||state==='thinking'?'ready':state);
+    setReviewRunning(false);
+    if (nextMode==='guess') { setGuessResult(null); setLines([]); }
+    if (nextMode==='analyse') { setGuessResult(null); setLines([]); }
+    if (nextMode==='review') { setGuessResult(null); setLines([]); }
+    setMode(nextMode);
+  };
   const movePiece = (from,to,promotion='q') => {
     if (isEditing || engineState==='loading' || !from || !to || game.isGameOver()) return false;
     engine.stop();
@@ -128,7 +139,7 @@ function App() {
   const resetGame = () => {
     engine.stop(); setEngineState('ready'); cancelReviewRef.current=true;
     setIsEditing(false);setEditMatrix(null);setStartFen(START_FEN);setMoveHistory([]);setPly(0);
-    setReviewRows([]);setReviewProgress({done:0,total:0});setLastImportName('Starting position');
+    setReviewRows([]);setReviewProgress({done:0,total:0});setLastImportName('Starting position');setMode('guess');setGuessResult(null);
     setNotice('New game started. White to move.');clearSelection();
   };
   const loadFen = () => {
@@ -190,7 +201,7 @@ function App() {
 
   const runAnalysis = async () => {
     if (isEditing) {setNotice('Save or cancel the position editor before analysing.');return;}
-    setGuessResult(null);setEngineState('loading');setEngineError('');setNotice('Analysing this position with Stockfish…');
+    setGuessResult(null);setLines([]);setEngineState('loading');setEngineError('');setNotice('Analysing this position with Stockfish…');
     try {
       const result=await engine.analyse(currentFen,{depth,multiPV:3,onUpdate:(value)=>{setLines(value);setEngineState('thinking');}});
       if (!result.cancelled) {
@@ -254,13 +265,13 @@ function App() {
       <section className="intro"><div><div className="eyebrow">YOUR CHESS WORKSPACE</div><h1>Think deeper.<br/><em>Play better.</em></h1><p>Study positions, find stronger moves and understand your games.</p></div>
         <div className="intro-note"><span className="note-icon">✦</span><div><b>Clarity over clutter</b><small>Focused tools for thoughtful analysis.</small></div></div></section>
       <section className="mode-switcher" id="review" aria-label="Choose a chess mode">
-        <button className={mode==='guess'?'mode-option active':'mode-option'} onClick={()=>setMode('guess')}>
+        <button className={mode==='guess'?'mode-option active':'mode-option'} onClick={()=>switchMode('guess')}>
           <span className="mode-icon">↗</span><span className="mode-copy"><b>Guess the next move</b><small>Reveal one strong move and play it on the board.</small></span><span className="mode-index">01</span>
         </button>
-        <button className={mode==='analyse'?'mode-option active':'mode-option'} onClick={()=>setMode('analyse')}>
+        <button className={mode==='analyse'?'mode-option active':'mode-option'} onClick={()=>switchMode('analyse')}>
           <span className="mode-icon">⌕</span><span className="mode-copy"><b>Analyse position</b><small>See evaluation, best lines and alternatives.</small></span><span className="mode-index">02</span>
         </button>
-        <button className={mode==='review'?'mode-option active':'mode-option'} onClick={()=>setMode('review')}>
+        <button className={mode==='review'?'mode-option active':'mode-option'} onClick={()=>switchMode('review')}>
           <span className="mode-icon">▤</span><span className="mode-copy"><b>Game review</b><small>Review the moves from your complete game.</small></span><span className="mode-index">03</span>
         </button>
       </section>
