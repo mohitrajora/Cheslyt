@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Chess } from 'chess.js';
 import { StockfishEngine } from './engine.js';
-import { START_FEN, isCurrentEngineRequest, isNetMaterialSacrifice, makeGameFromHistory, parsePgn, scoreToWhiteCp, uciToSanLine, classifyMove } from './chess-utils.js';
+import { START_FEN, formatEngineScore, isCurrentEngineRequest, isNetMaterialSacrifice, makeGameFromHistory, parsePgn, scoreToWhiteCp, uciToSanLine, winProbabilityLoss, classifyMove } from './chess-utils.js';
 import { describePgn, fetchPlayerGames, splitPgnCollection } from './platform-import.js';
 import './style.css';
 
@@ -51,8 +51,8 @@ function getMoveUci(move) {
 function getAccuracy(rows, color) {
   const moves = rows.filter((row) => row.color === color);
   if (!moves.length) return null;
-  const averageLoss = moves.reduce((sum, row) => sum + row.loss, 0) / moves.length;
-  return Math.max(0, Math.min(100, Math.round(100 * Math.exp(-averageLoss / 145))));
+  const averageLoss = moves.reduce((sum, row) => sum + (row.lossProbability ?? 0), 0) / moves.length;
+  return Math.max(0, Math.min(100, Math.round(100 * (1 - averageLoss))));
 }
 
 function App() {
@@ -376,14 +376,19 @@ function App() {
         });
         if (cancelReviewRef.current || afterResult.cancelled || !isRequestCurrent(request)) break;
 
-        const beforeWhite = scoreToWhiteCp(beforeResult.lines?.[0]?.score, mover);
-        const afterWhite = scoreToWhiteCp(afterResult.lines?.[0]?.score, beforePosition.turn());
-        const beforeForMover = mover === 'w' ? beforeWhite : -beforeWhite;
-        const afterForMover = mover === 'w' ? afterWhite : -afterWhite;
-        const loss = beforeForMover == null || afterForMover == null ? 0 : Math.max(0, Math.round(beforeForMover - afterForMover));
+        const beforeScore = beforeResult.lines?.[0]?.score || null;
+        const afterScore = afterResult.lines?.[0]?.score || null;
+        const beforeWhite = scoreToWhiteCp(beforeScore, mover);
+        const afterWhite = scoreToWhiteCp(afterScore, beforePosition.turn());
+        const beforeForMover = beforeWhite == null ? null : (mover === 'w' ? beforeWhite : -beforeWhite);
+        const afterForMover = afterWhite == null ? null : (mover === 'w' ? afterWhite : -afterWhite);
+        const loss = beforeForMover == null || afterForMover == null
+          ? null
+          : Math.max(0, Math.round(beforeForMover - afterForMover));
+        const lossProbability = winProbabilityLoss(beforeScore, afterScore);
         const bestSan = bestUci ? uciToSanLine(beforeFen, [bestUci])[0] || bestUci : 'Unavailable';
         const followingLine = afterResult.lines?.[0]?.pv || [];
-        const brilliant = loss <= 25 && isNetMaterialSacrifice(beforeFen, playedUci, followingLine);
+        const brilliant = lossProbability <= 0.03 && isNetMaterialSacrifice(beforeFen, playedUci, followingLine);
         const quality = classifyMove(loss, playedUci, bestUci, brilliant);
 
         rows.push({
@@ -394,6 +399,11 @@ function App() {
           bestUci,
           bestSan,
           loss,
+          lossProbability,
+          beforeScore,
+          whiteWinProbability:beforeScore ? (mover === 'w'
+            ? (1 / (1 + Math.pow(10, -Math.max(-1200, Math.min(1200, beforeScore.value || 0)) / 400)))
+            : (1 - (1 / (1 + Math.pow(10, -Math.max(-1200, Math.min(1200, beforeScore.value || 0)) / 400))))) : 0.5,
           quality,
           fenBefore:beforeFen,
           depth:Number(depth),
@@ -761,7 +771,7 @@ function App() {
                                 <span className={'quality-icon ' + info.tone}>{info.icon}</span>
                                 <span className="review-move-san">{row.san}</span>
                                 <span className="review-move-quality">{row.quality}</span>
-                                <span className="review-move-loss">{row.loss} cp</span>
+                                <span className="review-move-loss">{row.loss == null ? Math.round(row.lossProbability * 100) + '% WP' : row.loss + ' cp'}</span>
                               </button>
                             );
                           })}
@@ -791,7 +801,7 @@ function App() {
                         <div><small>PLAYED MOVE</small><strong>{focusedReviewRow.san}</strong></div>
                         <div><small>BEST CONTINUATION</small><strong>{focusedReviewRow.bestSan}</strong></div>
                       </div>
-                      <div className="loss-panel"><span>Estimated evaluation loss</span><b>{focusedReviewRow.loss} <small>centipawns</small></b></div>
+                      <div className="loss-panel"><span>Estimated move loss</span><b>{focusedReviewRow.loss == null ? Math.round(focusedReviewRow.lossProbability * 100) + '%' : focusedReviewRow.loss + ' cp'} <small>{focusedReviewRow.loss == null ? 'win probability' : 'centipawns'}</small></b></div>
                       <button className="outline-button full-width" onClick={() => goToPly(focusedReviewRow.index)}>View position before this move</button>
                     </>
                   ) : (

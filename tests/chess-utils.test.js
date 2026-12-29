@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Chess } from 'chess.js';
-import { START_FEN, boardMatrixToFen, classifyMove, isCurrentEngineRequest, isNetMaterialSacrifice, makeGameFromHistory, parsePgn, scoreToWhiteCp, uciMoveToLabel, uciToSanLine } from '../src/chess-utils.js';
+import { START_FEN, boardMatrixToFen, classifyMove, formatEngineScore, isCurrentEngineRequest, isNetMaterialSacrifice, makeGameFromHistory, parsePgn, scoreToSideToMoveWinProbability, scoreToWhiteCp, scoreToWhiteWinProbability, uciMoveToLabel, uciToSanLine, winProbabilityLoss } from '../src/chess-utils.js';
 
 test('rebuilds a position from move history and selected ply', () => {
   const game=makeGameFromHistory(START_FEN,['e4','e5','Nf3'],2);
@@ -62,4 +62,23 @@ test('recognizes a genuine uncompensated rook sacrifice after the capture line',
 test('does not label an equal capture and recapture as a net sacrifice', () => {
   const fen = makeGameFromHistory(START_FEN, ['e4','e5','Nf3','Nc6','Bb5','a6'], 6).fen();
   assert.equal(isNetMaterialSacrifice(fen, 'b5c6', ['d7c6']), false);
+});
+
+
+test('mate scores stay separate from centipawns and are formatted as mate', () => {
+  assert.equal(scoreToWhiteCp({ type:'mate', value:3 }, 'w'), null);
+  assert.equal(scoreToWhiteCp({ type:'mate', value:3 }, 'b'), null);
+  assert.equal(formatEngineScore({ type:'mate', value:3 }, 'w'), 'M3');
+  assert.equal(formatEngineScore({ type:'mate', value:3 }, 'b'), '−M3');
+  assert.equal(formatEngineScore({ type:'mate', value:-2 }, 'b'), 'M2');
+});
+
+test('win probability uses capped centipawns and explicit mate outcomes', () => {
+  assert.equal(scoreToSideToMoveWinProbability({ type:'mate', value:2 }), 1);
+  assert.equal(scoreToSideToMoveWinProbability({ type:'mate', value:-2 }), 0);
+  assert.equal(scoreToWhiteWinProbability({ type:'mate', value:2 }, 'b'), 0);
+  assert.ok(scoreToSideToMoveWinProbability({ type:'cp', value:20000 }) < 1);
+  assert.ok(scoreToSideToMoveWinProbability({ type:'cp', value:-20000 }) > 0);
+  assert.equal(winProbabilityLoss({ type:'mate', value:2 }, { type:'mate', value:2 }), 1);
+  assert.equal(winProbabilityLoss({ type:'cp', value:20000 }, { type:'cp', value:-20000 }), 1);
 });

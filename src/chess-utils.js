@@ -35,10 +35,37 @@ export function uciMoveToLabel(uci) {
 }
 
 export function scoreToWhiteCp(score, turn) {
-  if (!score) return null;
-  const sign = turn === 'w' ? 1 : -1;
-  if (score.type === 'mate') return sign * (score.value > 0 ? 10000-Math.abs(score.value) : -10000+Math.abs(score.value));
-  return sign * score.value;
+  if (!score || score.type === 'mate') return null;
+  return (turn === 'w' ? 1 : -1) * score.value;
+}
+
+export function scoreToSideToMoveWinProbability(score) {
+  if (!score) return 0.5;
+  if (score.type === 'mate') return score.value > 0 ? 1 : 0;
+  const cappedCp = Math.max(-1200, Math.min(1200, score.value));
+  return 1 / (1 + Math.pow(10, -cappedCp / 400));
+}
+
+export function scoreToWhiteWinProbability(score, turn) {
+  const sideToMoveProbability = scoreToSideToMoveWinProbability(score);
+  return turn === 'w' ? sideToMoveProbability : 1 - sideToMoveProbability;
+}
+
+export function winProbabilityLoss(beforeScore, afterScore) {
+  if (!beforeScore || !afterScore) return 0;
+  const before = scoreToSideToMoveWinProbability(beforeScore);
+  const afterPositionIsOpponentToMove = scoreToSideToMoveWinProbability(afterScore);
+  return Math.max(0, Math.min(1, before - (1 - afterPositionIsOpponentToMove)));
+}
+
+export function formatEngineScore(score, turn) {
+  if (!score) return '—';
+  if (score.type === 'mate') {
+    const whiteCanMate = (score.value > 0) === (turn === 'w');
+    return (whiteCanMate ? 'M' : '−M') + Math.abs(score.value);
+  }
+  const whiteCp = scoreToWhiteCp(score, turn);
+  return (whiteCp > 0 ? '+' : '') + (whiteCp / 100).toFixed(2);
 }
 
 export function boardMatrixToFen(matrix, turn = 'w') {
