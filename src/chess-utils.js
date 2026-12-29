@@ -194,3 +194,8 @@ export function getPromotionChoices(fen, from, to) {
     .filter((move) => move.to === to && move.promotion)
     .map((move) => move.promotion))];
 }
+
+
+export function formatMoveNumber(plyIndex, color) {
+  return String(Math.floor(Math.max(0, Number(plyIndex) || 0) / 2) + 1) + (color === 'b' ? '…' : '.');
+}

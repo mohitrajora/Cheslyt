@@ -1,13 +1,13 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Chess } from 'chess.js';
+import { ChessPiece } from './ChessPiece.jsx';
 import { StockfishEngine } from './engine.js';
-import { START_FEN, createPositionEvaluationCache, formatEngineScore, getPromotionChoices, isCurrentEngineRequest, isNetMaterialSacrifice, makeGameFromHistory, parsePgn, scoreToWhiteCp, uciToSanLine, winProbabilityLoss, classifyMove } from './chess-utils.js';
+import { START_FEN, createPositionEvaluationCache, formatEngineScore, formatMoveNumber, getPromotionChoices, isCurrentEngineRequest, isNetMaterialSacrifice, makeGameFromHistory, parsePgn, scoreToWhiteCp, uciToSanLine, winProbabilityLoss, classifyMove } from './chess-utils.js';
 import { describePgn, fetchPlayerGames, splitPgnCollection } from './platform-import.js';
 import './style.css';
 
 const FILES = 'abcdefgh';
-const PIECES = {wk:'♔',wq:'♕',wr:'♖',wb:'♗',wn:'♘',wp:'♙',bk:'♚',bq:'♛',br:'♜',bb:'♝',bn:'♞',bp:'♟'};
 const QUALITY = {
   Brilliant: { icon:'✧', tone:'brilliant', note:'A standout tactical or positional idea.' },
   Best: { icon:'★', tone:'best', note:'The engine’s top choice.' },
@@ -564,7 +564,7 @@ function App() {
                 }}
               >
                 {cell.col === 0 && <span className="rank-coordinate">{orientation === 'w' ? 8 - cell.row : cell.row + 1}</span>}
-                {cell.piece && <span className={'piece ' + (cell.piece.color === 'w' ? 'white-piece' : 'black-piece')}>{PIECES[cell.piece.color + cell.piece.type]}</span>}
+                {cell.piece && <ChessPiece color={cell.piece.color} type={cell.piece.type} />}
                 {cell.row === 7 && <span className="file-coordinate">{cell.square[0]}</span>}
                 {legalTargets.includes(cell.square) && !cell.piece && <span className="legal-dot"></span>}
               </button>
@@ -832,7 +832,7 @@ function App() {
 
                 <aside className="insight-card">
                   <div className="eyebrow">GAME INSIGHTS</div>
-                  <h2>{focusedReviewRow ? 'Move ' + (focusedReviewRow.index + 1) : 'Ready to review'}</h2>
+                  <h2>{focusedReviewRow ? 'Move ' + formatMoveNumber(focusedReviewRow.index, focusedReviewRow.color) : 'Ready to review'}</h2>
                   {focusedReviewRow ? (
                     <>
                       <div className={'focus-quality ' + (QUALITY[focusedReviewRow.quality]?.tone || 'good')}>
@@ -942,7 +942,7 @@ function App() {
             <b>Promote pawn to</b>
             <div className="promotion-options">
               {['q','r','b','n'].map((piece) => <button key={piece} onClick={() => choosePromotion(piece)} aria-label={'Promote to ' + piece}>
-                {PIECES[promotionRequest.color + piece]}
+                <ChessPiece color={promotionRequest.color} type={piece} />
                 <small>{({ q:'Queen', r:'Rook', b:'Bishop', n:'Knight' })[piece]}</small>
               </button>)}
             </div>

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Chess } from 'chess.js';
-import { START_FEN, boardMatrixToFen, classifyMove, createPositionEvaluationCache, formatEngineScore, getPromotionChoices, isCurrentEngineRequest, isNetMaterialSacrifice, makeGameFromHistory, parsePgn, scoreToSideToMoveWinProbability, scoreToWhiteCp, scoreToWhiteWinProbability, uciMoveToLabel, uciToSanLine, winProbabilityLoss } from '../src/chess-utils.js';
+import { START_FEN, boardMatrixToFen, classifyMove, createPositionEvaluationCache, formatEngineScore, formatMoveNumber, getPromotionChoices, isCurrentEngineRequest, isNetMaterialSacrifice, makeGameFromHistory, parsePgn, scoreToSideToMoveWinProbability, scoreToWhiteCp, scoreToWhiteWinProbability, uciMoveToLabel, uciToSanLine, winProbabilityLoss } from '../src/chess-utils.js';
 
 test('rebuilds a position from move history and selected ply', () => {
   const game=makeGameFromHistory(START_FEN,['e4','e5','Nf3'],2);
@@ -108,4 +108,12 @@ test('returns all legal promotion choices for a pawn reaching the last rank', ()
   const fen = '8/P7/8/8/8/8/8/k3K3 w - - 0 1';
   assert.deepEqual(getPromotionChoices(fen, 'a7', 'a8'), ['q','r','b','n']);
   assert.deepEqual(getPromotionChoices(START_FEN, 'e2', 'e4'), []);
+});
+
+
+test('formats review insights with full move number and correct player suffix', () => {
+  assert.equal(formatMoveNumber(0, 'w'), '1.');
+  assert.equal(formatMoveNumber(1, 'b'), '1…');
+  assert.equal(formatMoveNumber(8, 'w'), '5.');
+  assert.equal(formatMoveNumber(9, 'b'), '5…');
 });
