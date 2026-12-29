@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Chess } from 'chess.js';
 import { StockfishEngine } from './engine.js';
-import { START_FEN, formatEngineScore, isCurrentEngineRequest, isNetMaterialSacrifice, makeGameFromHistory, parsePgn, scoreToWhiteCp, uciToSanLine, winProbabilityLoss, classifyMove } from './chess-utils.js';
+import { START_FEN, createPositionEvaluationCache, formatEngineScore, isCurrentEngineRequest, isNetMaterialSacrifice, makeGameFromHistory, parsePgn, scoreToWhiteCp, uciToSanLine, winProbabilityLoss, classifyMove } from './chess-utils.js';
 import { describePgn, fetchPlayerGames, splitPgnCollection } from './platform-import.js';
 import './style.css';
 
@@ -62,6 +62,8 @@ function App() {
   const reviewFileRef = useRef(null);
   const nextFileRef = useRef(null);
   const cancelReviewRef = useRef(false);
+  const evaluationCacheRef = useRef(null);
+  if (!evaluationCacheRef.current) evaluationCacheRef.current = createPositionEvaluationCache();
 
   const [activeTab, setActiveTab] = useState('review');
   const [startFen, setStartFen] = useState(START_FEN);
@@ -310,9 +312,9 @@ function App() {
     setEngineState('loading');
     setNotice('Starting Stockfish and calculating the strongest move…');
     try {
-      const result = await engine.analyse(currentFen, {
-        depth:16,
-        multiPV:1,
+      const result = await evaluationCacheRef.current.analyse(engine, currentFen, {
+        depth:Number(depth),
+        multiPV:3,
         onUpdate:() => { if (isRequestCurrent(request)) setEngineState('thinking'); },
       });
       if (!result.cancelled && isRequestCurrent(request)) {
@@ -358,9 +360,9 @@ function App() {
         const beforePosition = makeGameFromHistory(startFen, moveHistory, index);
         const beforeFen = beforePosition.fen();
         const mover = beforePosition.turn();
-        const beforeResult = await engine.analyse(beforeFen, {
+        const beforeResult = await evaluationCacheRef.current.analyse(engine, beforeFen, {
           depth:Number(depth),
-          multiPV:1,
+          multiPV:3,
           onUpdate:() => setEngineState('thinking'),
         });
         if (cancelReviewRef.current || beforeResult.cancelled || !isRequestCurrent(request)) break;
@@ -369,9 +371,9 @@ function App() {
         const playedMove = beforePosition.move(moveHistory[index]);
         if (!playedMove) continue;
         const playedUci = getMoveUci(playedMove);
-        const afterResult = await engine.analyse(beforePosition.fen(), {
+        const afterResult = await evaluationCacheRef.current.analyse(engine, beforePosition.fen(), {
           depth:Number(depth),
-          multiPV:1,
+          multiPV:3,
           onUpdate:() => setEngineState('thinking'),
         });
         if (cancelReviewRef.current || afterResult.cancelled || !isRequestCurrent(request)) break;
@@ -401,9 +403,7 @@ function App() {
           loss,
           lossProbability,
           beforeScore,
-          whiteWinProbability:beforeScore ? (mover === 'w'
-            ? (1 / (1 + Math.pow(10, -Math.max(-1200, Math.min(1200, beforeScore.value || 0)) / 400)))
-            : (1 - (1 / (1 + Math.pow(10, -Math.max(-1200, Math.min(1200, beforeScore.value || 0)) / 400))))) : 0.5,
+          candidateLines:beforeResult.lines || [],
           quality,
           fenBefore:beforeFen,
           depth:Number(depth),
@@ -856,6 +856,14 @@ function App() {
                 <aside className="next-engine-card">
                   <div className="eyebrow">STEP 02 · FIND THE STRONGEST MOVE</div>
                   <h2>Calculate next best move</h2>
+                  <div className="next-depth-setting">
+                    <label htmlFor="next-depth">Engine depth</label>
+                    <select id="next-depth" value={depth} onChange={(event) => setDepth(Number(event.target.value))} disabled={engineState === 'loading' || engineState === 'thinking'}>
+                      <option value="10">10 · Faster</option>
+                      <option value="12">12 · Balanced</option>
+                      <option value="14">14 · Deeper</option>
+                    </select>
+                  </div>
                   <p>Stockfish will examine the current position and draw an arrow from the piece’s starting square to the recommended destination.</p>
                   <button className="primary-button calculate-button" onClick={runNextMove} disabled={game.isGameOver() || engineState === 'loading' || engineState === 'thinking'}>
                     {engineState === 'loading' || engineState === 'thinking' ? 'Calculating…' : '✦ Calculate next best move'}

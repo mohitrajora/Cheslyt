@@ -166,3 +166,23 @@ export function isNetMaterialSacrifice(fenBefore, playedUci, followUpLine = [], 
   const netMaterialLoss = beforeBalance - balanceAfterLine;
   return sacrificeWasCaptured && netMaterialLoss >= minimumLoss;
 }
+
+
+export function createPositionEvaluationCache() {
+  const entries = new Map();
+  return {
+    async analyse(engine, fen, { depth = 15, multiPV = 1, onUpdate } = {}) {
+      const key = JSON.stringify([fen, Number(depth), Number(multiPV)]);
+      if (entries.has(key)) {
+        const cached = entries.get(key);
+        onUpdate?.(cached.lines || []);
+        return { ...cached, cached:true };
+      }
+      const result = await engine.analyse(fen, { depth, multiPV, onUpdate });
+      if (!result.cancelled) entries.set(key, result);
+      return result;
+    },
+    clear() { entries.clear(); },
+    get size() { return entries.size; },
+  };
+}

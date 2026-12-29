@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Chess } from 'chess.js';
-import { START_FEN, boardMatrixToFen, classifyMove, formatEngineScore, isCurrentEngineRequest, isNetMaterialSacrifice, makeGameFromHistory, parsePgn, scoreToSideToMoveWinProbability, scoreToWhiteCp, scoreToWhiteWinProbability, uciMoveToLabel, uciToSanLine, winProbabilityLoss } from '../src/chess-utils.js';
+import { START_FEN, boardMatrixToFen, classifyMove, createPositionEvaluationCache, formatEngineScore, isCurrentEngineRequest, isNetMaterialSacrifice, makeGameFromHistory, parsePgn, scoreToSideToMoveWinProbability, scoreToWhiteCp, scoreToWhiteWinProbability, uciMoveToLabel, uciToSanLine, winProbabilityLoss } from '../src/chess-utils.js';
 
 test('rebuilds a position from move history and selected ply', () => {
   const game=makeGameFromHistory(START_FEN,['e4','e5','Nf3'],2);
@@ -81,4 +81,24 @@ test('win probability uses capped centipawns and explicit mate outcomes', () => 
   assert.ok(scoreToSideToMoveWinProbability({ type:'cp', value:-20000 }) > 0);
   assert.equal(winProbabilityLoss({ type:'mate', value:2 }, { type:'mate', value:2 }), 1);
   assert.equal(winProbabilityLoss({ type:'cp', value:20000 }, { type:'cp', value:-20000 }), 1);
+});
+
+
+test('reuses evaluations by FEN, depth and MultiPV but not across settings', async () => {
+  const cache = createPositionEvaluationCache();
+  let calls = 0;
+  const engine = {
+    async analyse(fen, options) {
+      calls += 1;
+      return { fen, depth:options.depth, multiPV:options.multiPV, bestmove:'e2e4', lines:[], cancelled:false };
+    },
+  };
+  const first = await cache.analyse(engine, 'same-fen', { depth:12, multiPV:3 });
+  const cached = await cache.analyse(engine, 'same-fen', { depth:12, multiPV:3 });
+  assert.equal(calls, 1);
+  assert.equal(cached.cached, true);
+  assert.equal(first.bestmove, cached.bestmove);
+  await cache.analyse(engine, 'same-fen', { depth:14, multiPV:3 });
+  await cache.analyse(engine, 'same-fen', { depth:12, multiPV:1 });
+  assert.equal(calls, 3);
 });
