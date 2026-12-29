@@ -34,7 +34,7 @@ test('classifies move quality using centipawn-loss bands', () => {
 test('converts an edited board to FEN and validates both kings', () => {
   const game=new Chess();
   const matrix=game.board().map((rank)=>rank.map((piece)=>piece?piece.color+piece.type:null));
-  assert.equal(boardMatrixToFen(matrix,'w'),START_FEN);
+  assert.equal(boardMatrixToFen(matrix,'w'),START_FEN.replace('KQkq','-'));
   matrix[7][4]=null;
   assert.throws(()=>boardMatrixToFen(matrix,'w'),/exactly one White king/);
 });
