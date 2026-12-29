@@ -83,6 +83,7 @@ function App() {
   const [fenInput, setFenInput] = useState('');
   const [promotionRequest, setPromotionRequest] = useState(null);
   const [loadedName, setLoadedName] = useState('No game loaded');
+  const [hasLoadedPosition, setHasLoadedPosition] = useState(false);
 
   const [reviewRows, setReviewRows] = useState([]);
   const [reviewRunning, setReviewRunning] = useState(false);
@@ -248,6 +249,7 @@ function App() {
       setMoveHistory(parsed.moves);
       setPly(tab === 'next' ? Math.max(0, parsed.moves.length - 1) : parsed.moves.length);
       setLoadedName(item.label || parsed.headers.Event || 'Imported game');
+      setHasLoadedPosition(true);
       setReviewRows([]);
       setReviewProgress({ done:0, total:parsed.moves.length });
       setReviewFocusIndex(-1);
@@ -377,6 +379,7 @@ function App() {
       setReviewFocusIndex(-1);
       setSuggestion(null);
       setLoadedName('Imported FEN position');
+      setHasLoadedPosition(true);
       setPromotionRequest(null);
       setActiveTab('next');
       setImportMessage('FEN position loaded. ' + (parsed.turn() === 'w' ? 'White' : 'Black') + ' to move.');
@@ -508,6 +511,7 @@ function App() {
     setReviewProgress({ done:0, total:0 });
     setSuggestion(null);
     setLoadedName('No game loaded');
+    setHasLoadedPosition(false);
     setNotice('Board reset to the standard starting position.');
   };
 
@@ -942,7 +946,7 @@ function App() {
               </div>
             </div>
 
-            {moveHistory.length > 0 ? (
+            {hasLoadedPosition ? (
               <div className="next-layout">
                 <div className="next-board-column">
                   {renderBoard(true)}
