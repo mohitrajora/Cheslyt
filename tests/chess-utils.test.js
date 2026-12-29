@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Chess } from 'chess.js';
-import { START_FEN, boardMatrixToFen, classifyMove, createPositionEvaluationCache, formatEngineScore, formatMoveNumber, getPromotionChoices, isCurrentEngineRequest, isNetMaterialSacrifice, makeGameFromHistory, parsePgn, scoreToSideToMoveWinProbability, scoreToWhiteCp, scoreToWhiteWinProbability, uciMoveToLabel, uciToSanLine, winProbabilityLoss } from '../src/chess-utils.js';
+import { START_FEN, boardMatrixToFen, classifyMove, createPositionEvaluationCache, formatEngineScore, formatMoveNumber, getPromotionChoices, isCurrentEngineRequest, isEngineResultForView, isNetMaterialSacrifice, makeGameFromHistory, parsePgn, scoreToSideToMoveWinProbability, scoreToWhiteCp, scoreToWhiteWinProbability, uciMoveToLabel, uciToSanLine, winProbabilityLoss } from '../src/chess-utils.js';
 
 test('rebuilds a position from move history and selected ply', () => {
   const game=makeGameFromHistory(START_FEN,['e4','e5','Nf3'],2);
@@ -124,4 +124,14 @@ test('classifies mate-scale evaluation swings with win-probability loss', () => 
   assert.equal(classifyMove(null, 'e2e4', 'd2d4', false, 0.09), 'Mistake');
   assert.equal(classifyMove(null, 'e2e4', 'd2d4', false, 0.01), 'Good');
   assert.equal(classifyMove(null, 'e2e4', 'd2d4', false, 0), 'Excellent');
+});
+
+
+test('engine results are hidden immediately when the current FEN or tab changes', () => {
+  const result = { bestmove:'e2e4', request:{ id:7, fen:'fen-before', tab:'next' } };
+  assert.equal(isEngineResultForView(result, { id:7, fen:'fen-before', tab:'next' }), true);
+  assert.equal(isEngineResultForView(result, { id:7, fen:'fen-after', tab:'next' }), false);
+  assert.equal(isEngineResultForView(result, { id:7, fen:'fen-before', tab:'review' }), false);
+  assert.equal(isEngineResultForView(result, { id:8, fen:'fen-before', tab:'next' }), false);
+  assert.equal(isEngineResultForView(null, { id:7, fen:'fen-before', tab:'next' }), false);
 });

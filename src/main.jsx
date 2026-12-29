@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { Chess } from 'chess.js';
 import { ChessPiece } from './ChessPiece.jsx';
 import { StockfishEngine } from './engine.js';
-import { START_FEN, createPositionEvaluationCache, formatEngineScore, formatMoveNumber, getPromotionChoices, isCurrentEngineRequest, isNetMaterialSacrifice, makeGameFromHistory, parsePgn, scoreToWhiteCp, scoreToWhiteWinProbability, uciToSanLine, winProbabilityLoss, classifyMove } from './chess-utils.js';
+import { START_FEN, createPositionEvaluationCache, formatEngineScore, formatMoveNumber, getPromotionChoices, isCurrentEngineRequest, isEngineResultForView, isNetMaterialSacrifice, makeGameFromHistory, parsePgn, scoreToWhiteCp, scoreToWhiteWinProbability, uciToSanLine, winProbabilityLoss, classifyMove } from './chess-utils.js';
 import { describePgn, fetchPlayerGames, splitPgnCollection } from './platform-import.js';
 import './style.css';
 
@@ -97,7 +97,12 @@ function App() {
   viewStateRef.current = { id:searchRequestRef.current, fen:currentFen, tab:activeTab };
   const selectedAccountGame = accountGames.find((item) => item.id === selectedGameId) || null;
   const focusedReviewRow = reviewRows.find((row) => row.index === reviewFocusIndex) || null;
-  const suggestionUci = suggestion?.bestmove && /^[a-h][1-8][a-h][1-8][qrbn]?$/.test(suggestion.bestmove) ? suggestion.bestmove : null;
+  const currentSuggestion = isEngineResultForView(suggestion, {
+    id:searchRequestRef.current,
+    fen:currentFen,
+    tab:activeTab,
+  }) ? suggestion : null;
+  const suggestionUci = currentSuggestion?.bestmove && /^[a-h][1-8][a-h][1-8][qrbn]?$/.test(currentSuggestion.bestmove) ? currentSuggestion.bestmove : null;
   const suggestedSan = suggestionUci ? uciToSanLine(currentFen, [suggestionUci])[0] : null;
   const whiteAccuracy = getAccuracy(reviewRows, 'w');
   const blackAccuracy = getAccuracy(reviewRows, 'b');
@@ -151,7 +156,7 @@ function App() {
     searchRequestRef.current += 1;
     engine.stop();
     setSuggestion(null);
-    setEngineState('ready');
+    setEngineState(engine.ready ? 'ready' : 'idle');
     return searchRequestRef.current;
   };
 
@@ -336,7 +341,7 @@ function App() {
         onUpdate:() => { if (isRequestCurrent(request)) setEngineState('thinking'); },
       });
       if (!result.cancelled && isRequestCurrent(request)) {
-        setSuggestion(result);
+        setSuggestion({ ...result, request:{ ...request } });
         setEngineState('ready');
         setNotice(result.bestmove && result.bestmove !== '(none)' ? 'Best continuation found. Follow the arrow or play the move.' : 'There is no legal move in this position.');
       }
@@ -408,7 +413,7 @@ function App() {
         const beforeResult = await evaluationCacheRef.current.analyse(engine, beforeFen, {
           depth:Number(depth),
           multiPV:3,
-          onUpdate:() => setEngineState('thinking'),
+          onUpdate:() => { if (isRequestCurrent(request)) setEngineState('thinking'); },
         });
         if (cancelReviewRef.current || beforeResult.cancelled || !isRequestCurrent(request)) break;
 
@@ -419,7 +424,7 @@ function App() {
         const afterResult = await evaluationCacheRef.current.analyse(engine, beforePosition.fen(), {
           depth:Number(depth),
           multiPV:3,
-          onUpdate:() => setEngineState('thinking'),
+          onUpdate:() => { if (isRequestCurrent(request)) setEngineState('thinking'); },
         });
         if (cancelReviewRef.current || afterResult.cancelled || !isRequestCurrent(request)) break;
 

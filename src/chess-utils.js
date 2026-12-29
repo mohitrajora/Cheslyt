@@ -96,11 +96,11 @@ export function boardMatrixToFen(matrix, turn = 'w') {
   return ranks.join('/') + ' ' + turn + ' - - 0 1';
 }
 
-export function classifyMove(lossCp, playedUci, bestUci, brilliant = false) {
+export function classifyMove(lossCp, playedUci, bestUci, brilliant = false, lossProbability = null) {
   if (brilliant) return 'Brilliant';
   if (playedUci && bestUci && playedUci === bestUci) return 'Best';
-  if (arguments.length >= 5 && Number.isFinite(arguments[4])) {
-    const lossProbability = Math.max(0, Math.min(1, arguments[4]));
+  if (Number.isFinite(lossProbability)) {
+    lossProbability = Math.max(0, Math.min(1, lossProbability));
     if (lossProbability < 0.005) return 'Excellent';
     if (lossProbability < 0.02) return 'Good';
     if (lossProbability < 0.06) return 'Inaccuracy';
@@ -208,4 +208,9 @@ export function getPromotionChoices(fen, from, to) {
 
 export function formatMoveNumber(plyIndex, color) {
   return String(Math.floor(Math.max(0, Number(plyIndex) || 0) / 2) + 1) + (color === 'b' ? '…' : '.');
+}
+
+
+export function isEngineResultForView(result, current) {
+  return Boolean(result?.request && isCurrentEngineRequest(result.request, current));
 }
