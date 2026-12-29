@@ -1,10 +1,25 @@
 {
   "name": "cheslyt",
-  "description": "Free chess analysis workspace for exploring positions and reviewing games",
+  "description": "Free browser-based chess analysis and game review with Stockfish",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
-  "scripts": {"dev":"vite --host 0.0.0.0", "build":"vite build", "preview":"vite preview --host 0.0.0.0"},
-  "dependencies": {"chess.js":"^1.4.0", "react":"^18.3.1", "react-dom":"^18.3.1", "stockfish":"^16.0.0"},
-  "devDependencies": {"@vitejs/plugin-react":"^4.3.4", "vite":"^5.4.14"}
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "prebuild": "node scripts/check-stockfish-assets.mjs",
+    "build": "vite build",
+    "preview": "vite preview --host 0.0.0.0",
+    "test": "node --test",
+    "postinstall": "node scripts/copy-stockfish.mjs"
+  },
+  "dependencies": {
+    "chess.js": "^1.4.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "stockfish": "19.0.2"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.4",
+    "vite": "^5.4.14"
+  }
 }
