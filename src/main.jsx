@@ -277,7 +277,7 @@ function App() {
       </section>
       <section className="workspace" id="analysis">
         <div className="board-panel">
-          <div className="board-head"><div><span className="eyebrow">LIVE POSITION</span><h2>Analysis board</h2></div><span className="turn"><span className={'turn-dot '+(currentTurn==='w'?'white':'black')}/>{isEditing?'Position editor':currentTurn==='w'?'White to move':'Black to move'}</span></div>
+          <div className="board-head"><div><span className="eyebrow">LIVE POSITION</span><h2>Chessboard</h2></div><span className="turn"><span className={'turn-dot '+(currentTurn==='w'?'white':'black')}/>{isEditing?'Position editor':currentTurn==='w'?'White to move':'Black to move'}</span></div>
           {isEditing&&<div className="editor-panel"><div className="editor-pieces">{['wk','wq','wr','wb','wn','wp','bk','bq','br','bb','bn','bp'].map((piece)=><button key={piece} className={editorPiece===piece?'piece-choice active':'piece-choice'} onClick={()=>setEditorPiece(piece)}>{GLYPHS[piece]}</button>)}<button className={editorPiece===null?'piece-choice active erase-choice':'piece-choice erase-choice'} onClick={()=>setEditorPiece(null)}>⌫</button></div>
             <div className="editor-actions"><label>Side to move <select value={editorTurn} onChange={(event)=>setEditorTurn(event.target.value)}><option value="w">White</option><option value="b">Black</option></select></label><button className="outline" onClick={saveEditedPosition}>Save position</button><button className="text-action" onClick={cancelPositionEdit}>Cancel</button></div></div>}
           <div className="board-wrap"><div className="chessboard" role="group" aria-label="Interactive chessboard">
