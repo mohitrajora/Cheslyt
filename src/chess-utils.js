@@ -69,7 +69,8 @@ export function boardMatrixToFen(matrix, turn = 'w') {
   return ranks.join('/') + ' ' + turn + ' - - 0 1';
 }
 
-export function classifyMove(lossCp, playedUci, bestUci) {
+export function classifyMove(lossCp, playedUci, bestUci, brilliant = false) {
+  if (brilliant) return 'Brilliant';
   if (playedUci && bestUci && playedUci === bestUci) return 'Best';
   if (lossCp < 25) return 'Excellent';
   if (lossCp < 60) return 'Good';
