@@ -105,6 +105,10 @@ test('captures the board-first report at desktop and mobile sizes', async ({ pag
   expect(mobileBoard.width).toBeGreaterThan(270);
   expect(mobileCoach.y + mobileCoach.height).toBeLessThanOrEqual(mobileActions.y + 1);
   expect(mobileActions.y + mobileActions.height).toBeGreaterThanOrEqual(780);
+  const mobileDocumentScrolls = await page.evaluate(() => document.documentElement.scrollHeight > window.innerHeight);
+  expect(mobileDocumentScrolls).toBe(false);
+  const panelOverflow = await page.locator('.report-panel-scroll').evaluate((element) => getComputedStyle(element).overflowY);
+  expect(panelOverflow).toBe('auto');
   await page.screenshot({ path:'artifacts/cheslyt-report-360.png', fullPage:true });
   expect(browserErrors).toEqual([]);
 });
