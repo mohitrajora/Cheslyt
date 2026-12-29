@@ -11,7 +11,7 @@ const FILES = 'abcdefgh';
 const QUALITY = {
   Brilliant: { icon:'✧', tone:'brilliant', note:'A standout tactical or positional idea.' },
   Best: { icon:'★', tone:'best', note:'The engine’s top choice.' },
-  Excellent: { icon:'✓', tone:'excellent', note:'Very close to the strongest continuation.' },
+  Excellent: { icon:'✦', tone:'excellent', label:'Great', note:'Very close to the strongest continuation.' },
   Good: { icon:'●', tone:'good', note:'A sound move with a small loss of precision.' },
   Inaccuracy: { icon:'△', tone:'inaccuracy', note:'A better continuation was available.' },
   Mistake: { icon:'!', tone:'mistake', note:'This move gives away a meaningful advantage.' },
@@ -48,6 +48,24 @@ function getAccuracy(rows, color) {
   return Math.max(0, Math.min(100, Math.round(100 * (1 - averageLoss))));
 }
 
+function getGamePhase(fen, ply) {
+  if (ply < 12) return 'Opening';
+  const placement = String(fen || '').split(' ')[0];
+  const queens = (placement.match(/[qQ]/g) || []).length;
+  const activePieces = (placement.match(/[nbrqNBRQ]/g) || []).length;
+  if (queens === 0 && activePieces <= 6) return 'Endgame';
+  return 'Middlegame';
+}
+
+function displayQuality(quality) {
+  return quality === 'Excellent' ? 'Great' : quality;
+}
+
+function ratingLabel(value) {
+  if (value === null || value === undefined || value === '') return '';
+  return Number.isFinite(Number(value)) ? String(Math.round(Number(value))) : String(value);
+}
+
 function App() {
   const engineRef = useRef(null);
   if (!engineRef.current) engineRef.current = new StockfishEngine();
@@ -59,6 +77,9 @@ function App() {
   if (!evaluationCacheRef.current) evaluationCacheRef.current = createPositionEvaluationCache();
 
   const [activeTab, setActiveTab] = useState('review');
+  const [pageTab, setPageTab] = useState('report');
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [loadedGameMeta, setLoadedGameMeta] = useState(null);
   const [startFen, setStartFen] = useState(START_FEN);
   const [moveHistory, setMoveHistory] = useState([]);
   const [ply, setPly] = useState(0);
@@ -101,7 +122,7 @@ function App() {
   const currentSuggestion = isEngineResultForView(suggestion, {
     id:searchRequestRef.current,
     fen:currentFen,
-    tab:activeTab,
+    tab:activeTab + ':' + pageTab,
   }) ? suggestion : null;
   const suggestionUci = currentSuggestion?.bestmove && /^[a-h][1-8][a-h][1-8][qrbn]?$/.test(currentSuggestion.bestmove) ? currentSuggestion.bestmove : null;
   const suggestedSan = suggestionUci ? uciToSanLine(currentFen, [suggestionUci])[0] : null;
@@ -122,10 +143,46 @@ function App() {
     scoreToWhiteWinProbability(row.beforeScore, row.color) * 100
   );
   const evalGraphPoints = evalGraphValues.map((value, index) => ({
+    index,
+    value,
+    phase:getGamePhase(reviewRows[index]?.fenBefore, reviewRows[index]?.index ?? index),
+    quality:reviewRows[index]?.quality || '',
     x:evalGraphValues.length <= 1 ? 300 : 16 + (index / (evalGraphValues.length - 1)) * 568,
     y:124 - (value / 100) * 108,
   }));
   const evalGraphPolyline = evalGraphPoints.map((point) => point.x + ',' + point.y).join(' ');
+  const phaseMarkers = evalGraphPoints.filter((point, index) => index === 0 || point.phase !== evalGraphPoints[index - 1]?.phase);
+  const currentPositionRow = ply > 0
+    ? reviewRows.find((row) => row.index === ply - 1)
+    : reviewRows.find((row) => row.index === 0);
+  const currentPositionScore = ply > 0 ? currentPositionRow?.afterScore : currentPositionRow?.beforeScore;
+  const currentPositionTurn = ply > 0
+    ? (currentPositionRow?.color === 'w' ? 'b' : 'w')
+    : currentPositionRow?.color;
+  const boardWhiteProbability = currentPositionScore
+    ? scoreToWhiteWinProbability(currentPositionScore, currentPositionTurn) * 100
+    : null;
+  const boardScoreLabel = currentPositionScore ? formatEngineScore(currentPositionScore, currentPositionTurn) : '—';
+  const moveRailEntries = moveHistory.map((san, index) => {
+    const initialSide = startFen.split(' ')[1] === 'b' ? 'b' : 'w';
+    const color = index % 2 === 0 ? initialSide : (initialSide === 'w' ? 'b' : 'w');
+    const row = reviewRows.find((item) => item.index === index);
+    return { index, san, color, row };
+  });
+  const countQuality = (color, quality) => reviewRows.filter((row) => row.color === color && row.quality === quality).length;
+  const blunderCount = reviewRows.filter((row) => row.quality === 'Blunder').length;
+  const worstMove = reviewRows.reduce((worst, row) => !worst || row.lossProbability > worst.lossProbability ? row : worst, null);
+  const coachSummary = reviewRows.length
+    ? (blunderCount
+      ? (blunderCount + ' blunder' + (blunderCount === 1 ? '' : 's') + ' changed the game. Start with ' + (worstMove?.color === 'w' ? (loadedGameMeta?.white || 'White') : (loadedGameMeta?.black || 'Black')) + ' on move ' + formatMoveNumber(worstMove.index, worstMove.color) + '.')
+      : (reviewRows.filter((row) => ['Brilliant','Best','Excellent'].includes(row.quality)).length + ' high-quality moves found. Your strongest moments and turning points are marked in the report.'))
+    : reviewRunning
+      ? 'Stockfish is evaluating the game move by move. Your report will fill in as positions are scored.'
+      : 'Import a game, then start the engine review to reveal real move grades, accuracy and turning points.';
+  const whiteName = loadedGameMeta?.white || 'White';
+  const blackName = loadedGameMeta?.black || 'Black';
+  const whiteRating = ratingLabel(loadedGameMeta?.whiteRating);
+  const blackRating = ratingLabel(loadedGameMeta?.blackRating);
 
   const board = useMemo(() => {
     const cells = [];
@@ -164,6 +221,7 @@ function App() {
   const isRequestCurrent = (request) => isCurrentEngineRequest(request, {
     ...viewStateRef.current,
     id:searchRequestRef.current,
+    tab:activeTab + ':' + pageTab,
   });
 
   useEffect(() => () => engine.terminate(), [engine]);
@@ -173,7 +231,7 @@ function App() {
     setReviewRunning(false);
     setSelectedSquare(null);
     setLegalTargets([]);
-  }, [currentFen, activeTab]);
+  }, [currentFen, activeTab, pageTab]);
 
   const stopCurrentTask = () => {
     cancelReviewRef.current = true;
@@ -182,12 +240,18 @@ function App() {
   };
 
   const changeTab = (tab) => {
-    if (tab === activeTab) return;
+    if (tab === activeTab && pageTab === 'report') return;
     stopCurrentTask();
     setSuggestion(null);
     setEngineError('');
     setActiveTab(tab);
-    setNotice(tab === 'review' ? 'Import a game or load a public player profile.' : 'Load a PGN and calculate the strongest continuation.');
+    setPageTab('report');
+    setNotice(tab === 'review' ? 'Game report selected.' : 'Next-move finder selected.');
+  };
+
+  const openImport = (workflow = activeTab) => {
+    if (workflow !== activeTab) changeTab(workflow);
+    setPageTab('review');
   };
 
   const clearSelection = () => {
@@ -202,6 +266,29 @@ function App() {
     setSuggestion(null);
     clearSelection();
   };
+
+  useEffect(() => {
+    const handleBoardKeys = (event) => {
+      if (pageTab !== 'report' || !moveHistory.length) return;
+      const target = event.target;
+      if (target?.matches?.('input,textarea,select,[contenteditable="true"]')) return;
+      if (event.key === 'ArrowLeft') {
+        event.preventDefault();
+        goToPly(ply - 1);
+      } else if (event.key === 'ArrowRight') {
+        event.preventDefault();
+        goToPly(ply + 1);
+      } else if (event.key === 'Home') {
+        event.preventDefault();
+        goToPly(0);
+      } else if (event.key === 'End') {
+        event.preventDefault();
+        goToPly(moveHistory.length);
+      }
+    };
+    window.addEventListener('keydown', handleBoardKeys);
+    return () => window.removeEventListener('keydown', handleBoardKeys);
+  }, [pageTab, moveHistory.length, ply]);
 
   const movePiece = (from, to, promotion) => {
     if (!from || !to || game.isGameOver() || engineState === 'loading' || reviewRunning) return false;
@@ -257,7 +344,8 @@ function App() {
       setEngineState('ready');
       setReviewRunning(false);
       setActiveTab(tab);
-      setNotice('Loaded ' + parsed.moves.length + ' half-moves. ' + (tab === 'review' ? 'Run the full game analysis when ready.' : 'Choose a position and calculate the next move.'));
+      setPageTab('report');
+      setNotice('Loaded ' + parsed.moves.length + ' half-moves. ' + (tab === 'review' ? 'Start the full game analysis when ready.' : 'Calculate the next move when ready.'));
       clearSelection();
       return true;
     } catch (error) {
@@ -332,7 +420,7 @@ function App() {
       return;
     }
     invalidateEngineRequests();
-    const request = { id:searchRequestRef.current, fen:currentFen, tab:activeTab };
+    const request = { id:searchRequestRef.current, fen:currentFen, tab:activeTab + ':' + pageTab };
     setEngineError('');
     setEngineState('loading');
     setNotice('Starting Stockfish and calculating the strongest move…');
@@ -379,9 +467,11 @@ function App() {
       setReviewFocusIndex(-1);
       setSuggestion(null);
       setLoadedName('Imported FEN position');
+      setLoadedGameMeta({ white:'White', black:'Black', whiteRating:null, blackRating:null, youColor:null, source:'FEN', result:'*' });
       setHasLoadedPosition(true);
       setPromotionRequest(null);
       setActiveTab('next');
+      setPageTab('report');
       setImportMessage('FEN position loaded. ' + (parsed.turn() === 'w' ? 'White' : 'Black') + ' to move.');
       setNotice('FEN loaded. Calculate the next best move when ready.');
       clearSelection();
@@ -397,7 +487,7 @@ function App() {
     }
     cancelReviewRef.current = false;
     invalidateEngineRequests();
-    const request = { id:searchRequestRef.current, fen:currentFen, tab:activeTab };
+    const request = { id:searchRequestRef.current, fen:currentFen, tab:activeTab + ':' + pageTab };
     setReviewRunning(true);
     setReviewRows([]);
     setReviewFocusIndex(-1);
@@ -456,6 +546,7 @@ function App() {
           loss,
           lossProbability,
           beforeScore,
+          afterScore,
           candidateLines:beforeResult.lines || [],
           quality,
           fenBefore:beforeFen,
@@ -511,7 +602,9 @@ function App() {
     setReviewProgress({ done:0, total:0 });
     setSuggestion(null);
     setLoadedName('No game loaded');
+    setLoadedGameMeta(null);
     setHasLoadedPosition(false);
+    setPageTab('report');
     setNotice('Board reset to the standard starting position.');
   };
 
@@ -532,10 +625,10 @@ function App() {
   }
 
   const engineLabel = {
-    idle:'STOCKFISH READY',
+    idle:'ENGINE READY',
     loading:'LOADING ENGINE',
     thinking:'ENGINE THINKING',
-    ready:'STOCKFISH READY',
+    ready:'ENGINE READY',
     error:'ENGINE ERROR',
   }[engineState];
 
