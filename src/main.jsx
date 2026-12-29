@@ -710,50 +710,6 @@ function App() {
     </section>
   );
 
-  return (
-    <div className="app-shell">
-      <header className="topbar">
-        <a className="brand" href="#top" aria-label="Cheslyt home">
-          <span className="brand-symbol">♞</span>
-          <span>cheslyt</span>
-        </a>
-        <nav className="main-tabs" aria-label="Main workflows">
-          <button className={activeTab === 'review' ? 'tab active' : 'tab'} onClick={() => changeTab('review')}>
-            <span className="tab-icon">▤</span> Analyze your game
-          </button>
-          <button className={activeTab === 'next' ? 'tab active' : 'tab'} onClick={() => changeTab('next')}>
-            <span className="tab-icon">↗</span> Guess the next move
-          </button>
-        </nav>
-        <div className="engine-status"><span className={'engine-light ' + engineState}></span>{engineLabel}</div>
-      </header>
-
-      <main id="top">
-        <section className="hero">
-          <div>
-            <div className="eyebrow">CHESS STUDY, WITHOUT THE NOISE</div>
-            <h1>{activeTab === 'review' ? <>Understand every move.<br /><em>Improve every game.</em></> : <>Find the move<br /><em>that matters.</em></>}</h1>
-            <p>{activeTab === 'review'
-              ? 'Bring in a game from your chess platform or PGN. See the turning points, the missed chances and the moves worth remembering.'
-              : 'Load a PGN, move to any position and ask Stockfish to show the strongest continuation on the board.'}</p>
-          </div>
-          <div className="hero-note">
-            <span className="hero-note-icon">✦</span>
-            <div><b>Powered by Stockfish 19</b><small>Analysis runs in your browser on your device.</small></div>
-          </div>
-        </section>
-
-        {activeTab === 'review' ? (
-          <>
-            <section className="import-card">
-              <div className="section-heading">
-                <div><div className="eyebrow">STEP 01 · BRING IN A GAME</div><h2>Import your games</h2></div>
-                <span className="privacy-note"><span>●</span> Public games only · No password needed</span>
-              </div>
-              <div className="platform-row">
-                <button className={platform === 'chesscom' ? 'platform-choice chosen' : 'platform-choice'} onClick={() => setPlatform('chesscom')}>
-                  <span className="platform-mark chesscom-mark">C</span><span><b>Chess.com</b><small>Public player profile</small></span>
-                </button>
                return (
     <div className="app-shell">
       <header className="topbar">
