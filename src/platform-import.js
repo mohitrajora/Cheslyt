@@ -82,13 +82,25 @@ async function loadLichess(username, limit) {
   const url = LICHESS_API + '/' + encodeURIComponent(username.trim()) + '?max=' + limit + '&sort=dateDesc&finished=true';
   const response = await request(url, 'application/x-chess-pgn');
   const text = await response.text();
-  return splitPgnCollection(text).map((pgn, index) => ({
-    ...describePgn(pgn, 'Lichess'),
-    id: username + '-' + index,
-    platform: 'Lichess',
-    opponent: 'Opponent',
-    timeClass: 'Lichess',
-  })).slice(0, limit);
+  const games = [];
+  for (const [index, pgn] of splitPgnCollection(text).entries()) {
+    try {
+      const item = describePgn(pgn, 'Lichess');
+      if (item.headers.Variant && item.headers.Variant.toLowerCase() !== 'standard') continue;
+      const isWhite = item.white.toLowerCase() === username.toLowerCase();
+      const isBlack = item.black.toLowerCase() === username.toLowerCase();
+      games.push({
+        ...item,
+        id: username + '-' + index,
+        platform: 'Lichess',
+        opponent: isWhite ? item.black : isBlack ? item.white : item.label,
+        timeClass: item.headers.Event || 'Lichess game',
+      });
+    } catch {
+      // Ignore malformed or unsupported variants in a PGN export.
+    }
+  }
+  return games.slice(0, limit);
 }
 
 export async function fetchPlayerGames(platform, username, limit = 20) {
