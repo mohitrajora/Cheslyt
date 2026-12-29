@@ -410,6 +410,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
   .engine-status>span:last-child{display:none}
   .report-heading{gap:7px}
   .report-heading h1{max-width:190px;font-size:17px}
+  .report-subtitle{max-width:175px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .report-heading-actions .subtle-button{display:none}
   .mode-chip{max-width:116px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .board-wrap{max-width:calc(100vw - 58px)}
